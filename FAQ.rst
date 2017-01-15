@@ -4,6 +4,13 @@
    compiler. Quite a sad thing to say in the year 2017, but that's the way it
    is.  It was tested with gfortran >= 4.9 and ifort >= 15.
 
++ **Can I put derived types with owning pointers into FTL containers?**
+
+   No. Well, technically you can, but you would have to make sure to deallocate
+   these pointers (or whatever other resource the type has acquired) manually
+   before calling a method like erase or letting the container go out of scope.
+   This is super inconvenient, but it will be fixed in the too distant future ...
+
 + **Can I use the FTL in a proprietary application?**
 
    Yes, absolutely! Section 3 of the `GNU Lesser General Public License`_
