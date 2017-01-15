@@ -12,4 +12,4 @@ FTL components:
 
 Other pages:
 
-+ `FAQ`_
++ [FAQ](FAQ.md)
