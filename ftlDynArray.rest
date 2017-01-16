@@ -208,6 +208,46 @@ Capacity
 ********
 
 
+``ftlDynArray%Empty()``
+----------------------
+
+   Checks if the container has no elements (i.e. its size is 0). This function
+   does not modify the container in any way. See ``ftlDynArray%Clear()`` for a
+   method that deletes the container's contents.
+
+   .. code:: fortran
+
+      pure logical function Empty(self)
+         type(ftlDynArrayT), intent(in) :: self
+
+
+``ftlDynArray%Size()``
+----------------------
+``size(ftlDynArray)``
+----------------------
+
+   Returns the number of elements in the container. This is the number of
+   elements currently stored in the container, which is not or equal to the
+   capacity of the container. Note that this method exists as a type-bound
+   procedure as well as a free function which mimics the Fortran ``size()``
+   intrinsic for arrays. This method always returns the same number as calling
+   the ``size()`` intrinsic on the ``ftlDynArray%data`` member.
+
+   .. code:: fortran
+
+      pure integer function Size(self)
+         type(ftlDynArrayT), intent(in) :: self
+
+   Example usage:
+
+   .. code:: fortran
+
+      type(ftlDynArrayInt) :: dArr
+      call dArr%New([1,2,3,4,5,6,7])
+      call dArr%PushBack(42)
+      write (*,*) dArr%Size(), size(dArr), size(dArr%data) ! prints: 8 8 8
+
+
 ``ftlDynArray%Reserve()``
 -------------------------
 
@@ -233,6 +273,22 @@ Capacity
 
       pure integer function Capacity(self)
          type(ftlDynArrayT), intent(in) :: self
+
+
+``ftlDynArray%ShrinkToFit()``
+-------------------------
+
+   Reduces the container's capacity to the currently stored number of elements.
+   This releases any additional memory the container the container has allocated
+   to accommodate future growth. If the current capacity is already the
+   container's size, this method does nothing. If reallocation occurs, all
+   iterators are invalidated. If no reallocation takes place, they remain valid.
+
+   .. code:: fortran
+
+      subroutine Reserve(self, n)
+         type(ftlDynArrayT), intent(inout) :: self
+         integer           , intent(in)    :: n
 
 
 Modifiers
