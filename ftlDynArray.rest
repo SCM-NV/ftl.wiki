@@ -242,9 +242,9 @@ Modifiers
 ``ftlDynArray%Clear()``
 -----------------------
 
-Removes all elements from the container. Invalidates any pointers, or iterators
-referring to contained elements. Any past-the-end iterators are also
-invalidated.
+   Removes all elements from the container. Invalidates any pointers, or iterators
+   referring to contained elements. Any past-the-end iterators are also
+   invalidated.
 
    .. code:: fortran
 
