@@ -45,12 +45,12 @@ something that does not satisfy the mathematical definition of a vector.
 
 
 
+=============
 Instantiation
 =============
 
-
 Macros
-------
+******
 
 ftlDynArray uses the following macros for instantiation:
 
@@ -79,7 +79,7 @@ ftlDynArray uses the following macros for instantiation:
 
 
 Example instantiations
-----------------------
+**********************
 
 Example instantiation of a ftlDynArray for ``integer(8)``. The resulting type
 ``ftlDynArrayInt`` is available in ``ftlDynArrayIntModule``.
@@ -106,99 +106,163 @@ is available in ``ftlDynArrayPoint2DModule``.
 
 
 
+=======
 Methods
 =======
+
+
+Construction, destruction & assignment
+**************************************
+
 
 ``ftlDynArray%New()``
 ---------------------
 
-Constructs a new ftlDynArray container from a variety of data sources:
+   Constructs a new ftlDynArray container from a variety of data sources:
 
-+ Default constructor. Constructs an empty container.
+   + Default constructor. Constructs an empty container.
 
-   .. code:: fortran
+      .. code:: fortran
 
-      subroutine New(self)
-         type(ftlDynArrayT), intent(out) :: self
-      end subroutine
+         subroutine New(self)
+            type(ftlDynArrayT), intent(out) :: self
 
-   Example usage:
+      Example usage:
 
-   .. code:: fortran
+      .. code:: fortran
 
-      type(ftlDynArrayInt) :: dArr
-      call dArr%New() ! empty and size(dArr) == 0
+         type(ftlDynArrayInt) :: dArr
+         call dArr%New() ! empty and size(dArr) == 0
 
-+ Constructs the container with a size of n, optionally populating it with
-  ``n`` copies of ``val``.
+   + Constructs the container with a size of n, optionally populating it with
+     ``n`` copies of ``val``.
 
-   .. code:: fortran
+      .. code:: fortran
 
-      subroutine New(self, n, val)
-         type(ftlDynArrayT), intent(out)           :: self
-         integer           , intent(in)            :: n
-         T                 , intent(in) , optional :: val
-      end subroutine
+         subroutine New(self, n, val)
+            type(ftlDynArrayT), intent(out)           :: self
+            integer           , intent(in)            :: n
+            T                 , intent(in) , optional :: val
 
-   Example usage:
+      Example usage:
 
-   .. code:: fortran
+      .. code:: fortran
 
-      type(ftlDynArrayInt) :: dArr
-      call dArr%New(5)     ! array with 5 uninitialized integers
-      call dArr%New(10, 0) ! with 10 integers of value 0
+         type(ftlDynArrayInt) :: dArr
+         call dArr%New(5)     ! array with 5 uninitialized integers
+         call dArr%New(10, 0) ! with 10 integers of value 0
 
-+ Copy constructor. Constructs the container with the copy of the contents of
-  ``other``.
+   + Copy constructor. Constructs the container with the copy of the contents of
+     ``other``.
 
-   .. code:: fortran
+      .. code:: fortran
 
-      subroutine New(self, n, val)
-         type(ftlDynArrayT), intent(out) :: self
-         type(ftlDynArrayT), intent(in)  :: other
-      end subroutine
+         subroutine New(self, n, val)
+            type(ftlDynArrayT), intent(out) :: self
+            type(ftlDynArrayT), intent(in)  :: other
 
-   Example usage:
+      Example usage:
 
-   .. code:: fortran
+      .. code:: fortran
 
-      type(ftlDynArrayInt) :: dArr1, dArr2
-      call dArr1%New(5, 1)  ! array with 5 integers of value 1
-      call dArr2%New(dArr1) ! copy of dArr2
+         type(ftlDynArrayInt) :: dArr1, dArr2
+         call dArr1%New(5, 1)  ! array with 5 integers of value 1
+         call dArr2%New(dArr1) ! copy of dArr2
 
-+ Construction from a normal Fortran array.
+   + Construction from a normal Fortran array.
 
-   .. code:: fortran
+      .. code:: fortran
 
-      subroutine New(self, n, val)
-         type(ftlDynArrayT), intent(out) :: self
-         T                 , intent(in)  :: array(:)
-      end subroutine
+         subroutine New(self, n, val)
+            type(ftlDynArrayT), intent(out) :: self
+            T                 , intent(in)  :: array(:)
 
-   Example usage:
+      Example usage:
 
-   .. code:: fortran
+      .. code:: fortran
 
-      type(ftlDynArrayInt) :: dArr
-      call dArr%New([1,5,8,0]) ! size is now 4, values are as specified
+         type(ftlDynArrayInt) :: dArr
+         call dArr%New([1,5,8,0]) ! size is now 4, values are as specified
 
 
 ``ftlDynArray%Delete()``
 ------------------------
 
-Destructs the container. The used storage is deallocated.
+   Destructs the container. The used storage is deallocated.
 
-.. code:: fortran
+   .. code:: fortran
 
-   subroutine Delete(self)
-      type(ftlDynArrayT), intent(inout) :: self
-   end subroutine
+      subroutine Delete(self)
+         type(ftlDynArrayT), intent(inout) :: self
 
-Example usage:
+   Example usage:
 
-.. code:: fortran
+   .. code:: fortran
 
-   type(ftlDynArrayInt) :: dArr
-   call dArr%New([1,2,3,4,5,6,7,8]) ! allocates memory for 8 integers
-   call dArr%Delete()               ! deallocates the allocated memory
+      type(ftlDynArrayInt) :: dArr
+      call dArr%New([1,2,3,4,5,6,7,8]) ! allocates memory for 8 integers
+      call dArr%Delete()               ! deallocates the allocated memory
 
+
+Capacity
+********
+
+
+``ftlDynArray%Reserve()``
+-------------------------
+
+   Increase the capacity of the container to a value that's greater or equal to
+   ``n``. If ``n`` is greater than the current capacity, new storage is allocated,
+   otherwise the method does nothing. If ``n`` is greater than the current
+   capacity, all iterators and pointers to elements are invalidated. Otherwise, no
+   iterators or pointers are invalidated.
+
+   .. code:: fortran
+
+      subroutine Reserve(self, n)
+         type(ftlDynArrayT), intent(inout) :: self
+         integer           , intent(in)    :: n
+
+
+``ftlDynArray%Capacity()``
+--------------------------
+
+   Returns the number of elements that the container has currently allocated space for.
+
+   .. code:: fortran
+
+      pure integer function Capacity(self)
+         type(ftlDynArrayT), intent(in) :: self
+
+
+Modifiers
+*********
+
+
+``ftlDynArray%Clear()``
+-----------------------
+
+Removes all elements from the container. Invalidates any pointers, or iterators
+referring to contained elements. Any past-the-end iterators are also
+invalidated.
+
+   .. code:: fortran
+
+      subroutine Capacity(self)
+         type(ftlDynArrayT), intent(inout) :: self
+
+
+``ftlDynArray%Resize()``
+------------------------
+
+   Resizes the container to contain ``n`` elements. If the current size is greater
+   than ``n``, the container is reduced to its first ``n`` elements.  If the
+   current size is less than ``n``, additional elements are appended and optionally
+   initialized with copies of ``val``.
+
+   .. code:: fortran
+
+      subroutine Resize(self, n, val)
+         type(ftlDynArrayT), intent(inout)        :: self
+         integer           , intent(in)           :: n
+         T                 , intent(in), optional :: val
