@@ -106,9 +106,9 @@ is available in ``ftlDynArrayPoint2DModule``.
 
 
 
-=======
-Methods
-=======
+===============================
+Methods and public data members
+===============================
 
 
 Construction, destruction & assignment
@@ -157,7 +157,7 @@ Construction, destruction & assignment
 
       .. code:: fortran
 
-         subroutine New(self, n, val)
+         subroutine New(self, other)
             type(ftlDynArrayT), intent(out) :: self
             type(ftlDynArrayT), intent(in)  :: other
 
@@ -173,7 +173,7 @@ Construction, destruction & assignment
 
       .. code:: fortran
 
-         subroutine New(self, n, val)
+         subroutine New(self, array)
             type(ftlDynArrayT), intent(out) :: self
             T                 , intent(in)  :: array(:)
 
@@ -202,6 +202,126 @@ Construction, destruction & assignment
       type(ftlDynArrayInt) :: dArr
       call dArr%New([1,2,3,4,5,6,7,8]) ! allocates memory for 8 integers
       call dArr%Delete()               ! deallocates the allocated memory
+
+
+``ftlDynArray assignment(=)``
+-----------------------------
+
+   Replaces the contents of the container, modifying its size accordingly. Note
+   that unlike using the corresponding constructors, assignment will only cause
+   a reallocation if the current capacity is not sufficient.
+
+   + Copy assignment. Replaces the contents with a copy of the contents of other.
+
+     .. code:: fortran
+
+        subroutine assignment(=)(self, other)
+           type(ftlDynArrayT), intent(inout) :: self
+           type(ftlDynArrayT), intent(in)    :: other
+
+   + Array assignment. Replaces the contents with a copy a normal Fortran array.
+
+     .. code:: fortran
+
+        subroutine assignment(=)(self, array)
+           type(ftlDynArrayT), intent(inout) :: self
+           T                 , intent(in)    :: array(:)
+
+   Example usage:
+
+   .. code:: fortran
+
+      type(ftlDynArrayInt) :: dArr1, dArr2
+      dArr1 = [1,2,3,4] ! assignment also works on uninitialized dynArrays
+      dArr2 = [5,6,7,8,9,0]
+      dArr2 = dArr1 ! is now [1,2,3,4] but without reallocation
+
+   Note that there is currently no assignment of normal Fortran array from
+   ftlDynArrays. However, this can easily be done by assigning the ``data``
+   member:
+
+   .. code:: fortran
+
+      type(ftlDynArrayInt) :: dArr
+      integer :: a(5)
+      dArr = [5,6,3,2,3]
+      a = dArr%data
+
+
+Element access
+**************
+
+
+``ftlDynArray%data``
+--------------------
+
+   Provides direct access to the Fortran array underlying the ftlDynArray
+   container. Note that calling the ``size()`` intrinsic on the ``data`` member
+   yields the same size as calling the ``ftlDynArray%Size()`` method on the
+   container itself.
+
+   Example usage:
+
+   .. code:: fortran
+
+      type(ftlDynArrayInt) :: dArr
+      dArr = [1,2,3,4] ! assignment also works on uninitialized dynArrays
+      call dArr%PushBack(42)
+      write (*,*) dArr%data(5) ! prints 42
+      write (*,*) size(dArr), dArr%Size(), size(dArr%data) ! prints 5 5 5
+
+
+``ftlDynArray%front``
+---------------------
+``ftlDynArray%back``
+--------------------
+
+   Provides direct access to first/last element stored in the container.
+
+   Example usage:
+
+   .. code:: fortran
+
+      type(ftlDynArrayInt) :: dArr
+      dArr = [1,2,3,4] ! assignment also works on uninitialized dynArrays
+      write (*,*) dArr%front, dArr%back ! prints 1 4
+
+
+Iterators
+*********
+
+
+``ftlDynArray%Begin()``
+-----------------------
+``Begin(ftlDynArray)``
+-----------------------
+
+   Returns a random access iterator to the first element of the container.
+
+   .. code:: fortran
+
+      ftlDynArrayTIterator function Begin(self)
+         type(ftlDynArrayT), intent(in) :: self
+
+   If the container is empty, the returned iterator will be equal to ``End()``.
+   Note that this method exists as both type-bound and as a free function.
+
+
+``ftlDynArray%End()``
+---------------------
+``End(ftlDynArray)``
+---------------------
+
+   Returns a random access iterator to the element following the last element of
+   the container. This element acts as a placeholder; attempting to access it
+   results in undefined behavior.
+
+   .. code:: fortran
+
+      ftlDynArrayTIterator function End(self)
+         type(ftlDynArrayT), intent(in) :: self
+
+   Note that this method exists as both type-bound and as a free function.
 
 
 Capacity
@@ -252,10 +372,10 @@ Capacity
 -------------------------
 
    Increase the capacity of the container to a value that's greater or equal to
-   ``n``. If ``n`` is greater than the current capacity, new storage is allocated,
-   otherwise the method does nothing. If ``n`` is greater than the current
-   capacity, all iterators and pointers to elements are invalidated. Otherwise, no
-   iterators or pointers are invalidated.
+   ``n``. If ``n`` is greater than the current capacity, new storage is
+   allocated, otherwise the method does nothing. If ``n`` is greater than the
+   current capacity, all iterators and pointers to elements are invalidated.
+   Otherwise, no iterators or pointers are invalidated.
 
    .. code:: fortran
 
@@ -267,7 +387,8 @@ Capacity
 ``ftlDynArray%Capacity()``
 --------------------------
 
-   Returns the number of elements that the container has currently allocated space for.
+   Returns the number of elements that the container has currently allocated
+   space for.
 
    .. code:: fortran
 
@@ -286,9 +407,8 @@ Capacity
 
    .. code:: fortran
 
-      subroutine Reserve(self, n)
+      subroutine ShrinkToFit(self)
          type(ftlDynArrayT), intent(inout) :: self
-         integer           , intent(in)    :: n
 
 
 Modifiers
@@ -298,9 +418,9 @@ Modifiers
 ``ftlDynArray%Clear()``
 -----------------------
 
-   Removes all elements from the container. Invalidates any pointers, or iterators
-   referring to contained elements. Any past-the-end iterators are also
-   invalidated.
+   Removes all elements from the container. Invalidates any pointers, or
+   iterators referring to contained elements. Any past-the-end iterators are
+   also invalidated.
 
    .. code:: fortran
 
@@ -311,10 +431,10 @@ Modifiers
 ``ftlDynArray%Resize()``
 ------------------------
 
-   Resizes the container to contain ``n`` elements. If the current size is greater
-   than ``n``, the container is reduced to its first ``n`` elements.  If the
-   current size is less than ``n``, additional elements are appended and optionally
-   initialized with copies of ``val``.
+   Resizes the container to contain ``n`` elements. If the current size is
+   greater than ``n``, the container is reduced to its first ``n`` elements.  If
+   the current size is less than ``n``, additional elements are appended and
+   optionally initialized with copies of ``val``.
 
    .. code:: fortran
 
@@ -322,3 +442,36 @@ Modifiers
          type(ftlDynArrayT), intent(inout)        :: self
          integer           , intent(in)           :: n
          T                 , intent(in), optional :: val
+
+
+``ftlDynArray%PushBack()``
+------------------------
+
+   Appends an element to the end of the container. The new element is
+   initialized as a copy of value.
+
+   .. code:: fortran
+
+      subroutine PushBack(self, val)
+         type(ftlDynArrayT), intent(inout) :: self
+         T                 , intent(in)    :: val
+
+   If the new size is greater than capacity, reallocation happens and all
+   iterators and references (including the past-the-end iterator) are
+   invalidated. Otherwise only the past-the-end iterator is invalidated.
+
+
+``ftlDynArray%PopBack()``
+------------------------
+
+   Returns and removes the last element of the container.
+
+   .. code:: fortran
+
+      T function PopBack(self)
+         type(ftlDynArrayT), intent(inout) :: self
+
+   Only the past-the-end iterator and the iterator to the removed element are
+   invalidated, all other iterators stay valid.
+
+   Calling this method on an empty container is undefined behavior.
