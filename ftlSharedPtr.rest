@@ -1,0 +1,78 @@
+ftlSharedPtr is a smart pointer that retains shared ownership of an object
+through a pointer. Several ftlSharedPtr objects may own the same object. The
+object is destroyed and its memory deallocated when either of the following
+happens:
+
++ the last remaining ftlSharedPtr owning the object goes out of scope
+
++ the last remaining ftlSharedPtr owning the object is assigned another pointer
+  via assignment(=) or is nullified.
+
+The object is destroyed through deallocation and optionally through calling
+custom destructor method on it.
+
+The object whose lifetime is managed by the ftlSharedPtr is accessible through
+the ``value`` data member.
+
+.. code:: fortran
+
+   subroutine DoesNotLeak
+
+      integer, pointer :: i
+      type(ftlSmartPtrInt) :: p1, p2
+
+      allocate(i)
+      i = 42
+
+      call p1%New(i) ! p1 assumes ownership of i
+      write (*,*) p1%UseCount(), p1%Unique() ! prints: 1 True
+      p2 = p1 ! p2 and p1 now share ownership of i
+      write (*,*) p1%UseCount(), p1%Unique() ! prints: 2 False
+      call nullify(p1) ! p2 is now the only owner
+      write (*,*) p2%UseCount(), p2%Unique() ! prints: 1 True
+
+      write (*,*) p2%value ! prints 42
+
+      ! i will be deallocated by the finalizer of p2 at the end of the
+      ! subroutine ...
+
+   end subroutine
+
+ftlSharedPtr is basically a direct reimplementation of C++'s
+`std::shared_ptr`_.
+
+.. _`std::shared_ptr`: http://en.cppreference.com/w/cpp/memory/shared_ptr/shared_ptr
+
+
+
+=============
+Instantiation
+=============
+
+Macros
+******
+
+ftlSharedPtr uses the following macros for instantiation:
+
+``FTL_TEMPLATE_TYPE``
+   The type of the objects to be managed by the shared pointer. Do *not* add the
+   enclosing ``type()`` for derived types.
+
+``FTL_TEMPLATE_TYPE_IS_DERIVED``
+   This needs to be defined if ``FTL_TEMPLATE_TYPE`` is a derived type.
+
+``FTL_TEMPLATE_TYPE_MODULE``
+   The name of the module in which ``FTL_TEMPLATE_TYPE`` is defined. Specifying
+   this is probably only necessary if ``FTL_TEMPLATE_TYPE`` is a derived type.
+
+``FTL_TEMPLATE_TYPE_NAME``
+   A convenient user-readable name for the managed type, e.g. ``Int``. This will
+   be used in the type-name of the ftlSharedPtr itself and the module in
+   which it is available, e.g. setting this to ``Int`` will result in the type
+   ``ftlSharedPtrInt`` available in module ``ftlSharedPtrIntModule``.
+
+``FTL_INSTANTIATE_TEMPLATE``
+   If this macro is defined the template will be instantiated. If not, the
+   template will not be instantiated.
+
+**TODO:** finish this ;-) ...

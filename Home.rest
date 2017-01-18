@@ -6,7 +6,9 @@ FTL components:
 + [[ftlString]]
 + [[ftlAlgorithms]]
 + [[ftlHash]]
++ ftlMemory: [[ftlSharedPtr]]
 
 Other pages:
 
++ [[Iterators]]
 + [[FAQ]]
