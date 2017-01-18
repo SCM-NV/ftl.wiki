@@ -475,3 +475,147 @@ Modifiers
    invalidated, all other iterators stay valid.
 
    Calling this method on an empty container is undefined behavior.
+
+
+``ftlDynArray%Insert()``
+------------------------
+
+   Inserts elements at the specified location in the container.
+
+   Causes reallocation if the new size is greater than the old capacity. If the
+   new size is greater than capacity, all iterators and references are
+   invalidated. Otherwise, only the iterators and references before the
+   insertion point remain valid. The past-the-end iterator is also invalidated.
+
+   There are several versions of the insertion method:
+
+   + Inserts a copy of ``val`` before index ``pos``, meaning ``data(pos)`` will
+     become ``val`` and all elements behind this one are shifted by one
+     position.
+
+     .. code:: fortran
+
+        subroutine Insert(self, pos, val)
+           type(ftlDynArrayT), intent(inout) :: self
+           integer           , intent(in)    :: pos
+           T                 , intent(in)    :: val
+
+   + Insert a copy of ``val`` before iterator ``it``. Basically just like the
+     previous method but takes an iterator instead of an index as the insertion
+     point.
+
+     .. code:: fortran
+
+        subroutine Insert(self, it, val)
+           type(ftlDynArrayT)        , intent(inout) :: self
+           type(ftlDynArrayTIterator), intent(in)    :: it
+           T                         , intent(in)    :: val
+
+   + Insert ``n`` copies of ``val`` before index ``pos``.
+
+     .. code:: fortran
+
+        subroutine Insert(self, pos, val)
+           type(ftlDynArrayT), intent(inout) :: self
+           integer           , intent(in)    :: pos
+           integer           , intent(in)    :: n
+           T                 , intent(in)    :: val
+
+   + Insert ``n`` copies of ``val`` before iterater ``it``. Like the previous
+     method but takes an iterator instead of an index as the insertion point.
+
+     .. code:: fortran
+
+        subroutine Insert(self, it, n, val)
+           type(ftlDynArrayT)        , intent(inout) :: self
+           type(ftlDynArrayTIterator), intent(in)    :: it
+           integer                   , intent(in)    :: n
+           T                         , intent(in)    :: val
+
+   + Insert a copy of ``array`` before index ``pos``.
+
+     .. code:: fortran
+
+        subroutine Insert(self, pos, array)
+           type(ftlDynArrayT), intent(inout) :: self
+           integer           , intent(in)    :: pos
+           T                 , intent(in)    :: array(:)
+
+   + Insert a copy of ``array`` before interator ``it``.
+
+     .. code:: fortran
+
+        subroutine Insert(self, it, array)
+           type(ftlDynArrayT)        , intent(inout) :: self
+           type(ftlDynArrayTIterator), intent(in)    :: it
+           T                         , intent(in)    :: array(:)
+
+   + Insert a copy of the elements in the range [``first``, ``last``) before index
+     ``pos``.
+
+     .. code:: fortran
+
+        subroutine Insert(self, pos, first, last)
+           type(ftlDynArrayT)        , intent(inout) :: self
+           integer                   , intent(in)    :: pos
+           type(ftlDynArrayTIterator), intent(in)    :: first, last
+
+   + Insert a copy of the elements in the range [``first,``last``) before
+     iterator ``it``.
+
+     .. code:: fortran
+
+        subroutine Insert(self, it, first, last)
+           type(ftlDynArrayT)        , intent(inout) :: self
+           type(ftlDynArrayTIterator), intent(in)    :: it
+           type(ftlDynArrayTIterator), intent(in)    :: first, last
+
+
+``ftlDynArray%Erase()``
+------------------------
+
+   Removes specified elements from the container. Invalidates iterators and
+   references at or after the point of the erase, including the ``end()``
+   iterator.
+
+   Note that in contrast to the erase function of C++'s `std::vector`_ (which
+   returns an iterator to the element following the last removed) this
+   method is a subroutine and does not return anything. This was done because on
+   Fortran it is not possible to *ignore* the return value of a function.
+
+   **TODO:** Implement an alternative erase method which corresponds to the
+   erase function of C++'s `std::vector`_.
+
+   There are several versions of the erase method:
+
+   + Erase the element with index ``pos``.
+
+     .. code:: fortran
+
+        subroutine Erase(self, pos)
+           type(ftlDynArrayT), intent(inout) :: self
+           integer           , intent(in)    :: pos
+
+   + Erase the element referenced by iterator ``it``.
+
+     .. code:: fortran
+
+        subroutine Erase(self, pos)
+           type(ftlDynArrayT)        , intent(inout) :: self
+           type(ftlDynArrayTIterator), intent(in)    :: it
+
+   + Erase the elements in the index range [``first``, ``last``).
+
+     .. code:: fortran
+
+        subroutine Erase(self, first, last)
+           type(ftlDynArrayT), intent(inout) :: self
+           integer           , intent(in)    :: first, last
+
+   + Erase the elements in the iterator range [``first``, ``last``).
+
+     .. code:: fortran
+
+        subroutine Erase(self, first, last)
+           type(ftlDynArrayT)        , intent(inout) :: self
+           type(ftlDynArrayTIterator), intent(in)    :: first, last
