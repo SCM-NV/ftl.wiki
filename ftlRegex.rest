@@ -1,0 +1,28 @@
+ftlRegex is a convenient Fortran wrapper around the POSIX regular expression
+functionality in the C standard library (aka ``regex.h``).
+
+Here is a little example code that shows what ftlRegex can do for you:
+
+.. code:: fortran
+
+   type(ftlString) :: line
+   type(ftlRegex)  :: regex
+
+   line = 'Element: mass=12 Z=6 symbol=C name=Carbon'
+   call regex%New('(\w+)\s*=\s*(\w+)')
+
+   line = regex%Replace(line, '\2<-\1', doGroupSub=.true.)
+
+The ftlString ``line`` now holds::
+
+   Element: 12<-mass 6<-Z C<-symbol Carbon<-name
+
+Quite a lot of work done in just one line of *Fortran* ...
+
+
+
+=======
+Methods
+=======
+
+...

@@ -619,3 +619,33 @@ Modifiers
         subroutine Erase(self, first, last)
            type(ftlDynArrayT)        , intent(inout) :: self
            type(ftlDynArrayTIterator), intent(in)    :: first, last
+
+
+FTL utility methods
+*******************
+
+
+``ftlSwap()``
+-------------
+
+   Swaps the contents of two dynArrays.
+
+   .. code:: fortran
+
+      subroutine ftlSwap(dArr1, dArr2)
+         type(ftlDynArrayT), intent(inout) :: dArr1, dArr2
+
+   The same effect could also be achieved with assignment (or copy
+   construction):
+
+   .. code:: fortran
+
+      type(ftlDynArrayInt) :: dArr1, dArr2, tmp
+      tmp = dArr2
+      dArr2 = dArr1
+      dArr1 = tmp
+      ! ^-- same result as ftlSwap(dArr1, dArr2)
+
+   Note however, that this way of swapping is an O(N) operation, while ftlSwap
+   is O(1) with a really small prefactor (it only swaps some pointers). Use
+   ftlSwap whenever you want to exchange two dynArrays.

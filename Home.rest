@@ -4,6 +4,7 @@ FTL components:
 + [[ftlList]]
 + [[ftlHashMap]]
 + [[ftlString]]
++ [[ftlRegex]]
 + [[ftlAlgorithms]]
 + [[ftlHash]]
 + ftlMemory: [[ftlSharedPtr]]
