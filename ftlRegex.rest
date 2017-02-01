@@ -68,8 +68,8 @@ capture groups, if the particular expressions uses any. The used
       integer         :: end   = 0
    end type
 
-Here ``text`` is just text captures by the group and ``begin`` and ``end``
-delimit where the captures group is found in the original string, again as a
+Here ``text`` is just text captured by the group and ``begin`` and ``end``
+delimit where the captured group is found in the original string, again as a
 half open interval.
 
 
