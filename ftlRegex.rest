@@ -1,8 +1,6 @@
-ftlRegex is a convenient Fortran wrapper around the POSIX regular expression
-functionality in the C standard library (aka ``regex.h``). The default regular
-expression flavor used by ftlRegex is `POSIX Extended Regular Syntax`_.
-
-.. _`POSIX Extended Regular Syntax`: https://en.wikipedia.org/wiki/Regular_expression#POSIX_basic_and_extended
+ftlRegex is a convenient Fortran wrapper around either the `PCRE library`_ or
+alternatively the POSIX regular expression functionality in the C standard
+library (aka ``regex.h``).
 
 Here is a little example code that shows what ftlRegex can do for you:
 
@@ -23,11 +21,26 @@ The ftlString ``line`` now holds::
 Quite a lot of work done in just one line of *Fortran*, isn't it?
 
 Note that since ``ftlRegex`` internally uses the regular expression engine of
-the C standard library, the supported regular expression elements are up to the
-implementation of libc. Everything from the POSIX standard should of course work
-with any libc implementation, but beyond that implementations typically support
-more. If you want to write regular expressions that work on all platforms
-though, you should stick to what the POSIX standard requires.
+either the PCRE library or the C standard library, the supported regular
+expression elements are up to the implementation of these libraries. It's
+probably best to use the PCRE library which is available on all platforms
+(Windows, I'm looking at you here ...). Also it is more powerful than the POSIX
+regular expressions, i.e. it has non-capturing groups and many more features on
+top of what POSIX offers. Everything from the POSIX standard should also work
+with PCRE, but if you want to keep the option of linking against eiher one, you
+should stick to the POSIX standard regular expressions, specifically the
+`POSIX Extended Regular Syntax`_.
+
+.. _`PCRE library`: https://www.pcre.org
+.. _`POSIX Extended Regular Syntax`: https://en.wikipedia.org/wiki/Regular_expression#POSIX_basic_and_extended
+
+
+
+==================
+Building & linking
+==================
+
+TODO
 
 
 
@@ -102,8 +115,11 @@ Construction, destruction, assignment & comparison
      The optional logicals have the following meaning:
 
      ``basic``
-        Use basic POSIX regular expressions instead of the extended POSIX
-        regexes that ``ftlRegex`` uses by default.
+        This flag is only relevant when linking against the regular expression
+        engine in the C standard library, instead of the (recommended) PCRE
+        library. If this is the case basic POSIX regular expressions are used
+        instead of the `POSIX Extended Regular Syntax`_ that ``ftlRegex`` uses
+        by default.
 
      ``icase``
         Do not differentiate case. Subsequent searches using the ``ftlRegex``
