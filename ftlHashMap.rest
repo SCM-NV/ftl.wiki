@@ -120,3 +120,90 @@ in ``ftlHashMapStringIntModule``.
 ===============================
 Methods and public data members
 ===============================
+
+
+Construction, destruction & assignment
+**************************************
+
+
+``ftlHashMap%New()``
+--------------------
+
+   Constructs a new ftlHashMap container with a specified number of buckets.
+
+   .. code:: fortran
+
+      subroutine New(self, nBuckets)
+         type(ftlHashMapKeyValue), intent(out) :: self
+         integer                 , intent(in)  :: nBuckets
+
+   For best performance, the initial number of buckets should be chosen to be
+   slightly larger than the expected number of elements to be stored in the
+   container. If this information is not available, it should be a small number
+   as the number of buckets will grow dynamically as more elements are stored in
+   the container.
+
+
+``ftlHashMap%Delete()``
+-----------------------
+
+   Destructs the container. The used storage is deallocated.
+
+   .. code:: fortran
+
+      subroutine Delete(self)
+         type(ftlHashMapKeyValue), intent(inout) :: self
+
+
+Element access
+**************
+
+
+``ftlHashMap%Set()``
+--------------------
+
+   Sets the entry with key to value. If no entry with key exists, a new entry
+   will be added.
+
+   .. code:: fortran
+
+      subroutine Set(self, key, value)
+         type(ftlHashMapKeyValue), intent(inout) :: self
+         KEYTYPE                 , intent(in)    :: key
+         VALUETYPE               , intent(in)    :: value
+
+   Insertion into the map is a constant time operation, except for the case
+   where the insertion causes the maximum load factor to be exceeded. In this
+   case all N elements of the map are rehashed, which is an O(N) operation.
+
+
+``ftlHashMap%Get()``
+--------------------
+
+   Returns a pointer to the value stored for key. If no entry with key exists a
+   null pointer is returned.
+
+   .. code:: fortran
+
+      function Get(self, key)
+         type(ftlHashMapKeyValue), intent(in) :: self
+         KEYTYPE                 , intent(in) :: key
+         VALUETYPE, pointer                   :: Get
+
+   Getting the value to a particular key is always a constant time operation.
+   Note that the returned pointer is currently *not* guaranteed to remain valid
+   if the map is rehashed (which might happen any time an element is inserted).
+
+
+``ftlHashMap%Has()``
+--------------------
+
+   Checks whether the hash map has an entry for key.
+
+   .. code:: fortran
+
+      logical function Has(self, key)
+         type(ftlHashMapKeyValue), intent(in) :: self
+         KEYTYPE                 , intent(in) :: key
+
+
