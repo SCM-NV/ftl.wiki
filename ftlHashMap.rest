@@ -155,6 +155,83 @@ Construction, destruction & assignment
          type(ftlHashMapKeyValue), intent(inout) :: self
 
 
+Iterators
+*********
+
+
+``ftlHashMap%Begin()``
+----------------------
+``Begin(ftlHashMap)``
+----------------------
+
+   Returns a random access iterator to the first element of the container.
+
+   .. code:: fortran
+
+      ftlHashMapKeyValueIterator function Begin(self)
+         type(ftlHashMapKeyValue), intent(in) :: self
+
+   Notice that an ftlHashMap object makes no guarantees on which specific
+   element is considered its first element.  But, in any case, the range that
+   goes from its begin to its end covers all the elements in the container.
+
+   If the container is empty, the returned iterator will be equal to ``End()``.
+   Note that this method exists as both type-bound and as a free function.
+
+
+``ftlHashMap%End()``
+--------------------
+``End(ftlHashMap)``
+--------------------
+
+   Returns a random access iterator to the element following the last element of
+   the container. This element acts as a placeholder; attempting to access it
+   results in undefined behavior.
+
+   .. code:: fortran
+
+      ftlHashMapKeyValueIterator function End(self)
+         type(ftlHashMapKeyValue), intent(in) :: self
+
+   Notice that an ftlHashMap object makes no guarantees on which order its
+   elements follow. But, in any case, the range that goes from its begin to its
+   end covers all the elements in the container.
+
+   Note that this method exists as both type-bound and as a free function.
+
+
+Capacity
+********
+
+
+``ftlHashMap%Empty()``
+----------------------
+
+   Returns a logical value indicating whether the map is empty, i.e. whether its
+   size is 0.
+
+   .. code:: fortran
+
+      logical function Empty(self)
+         type(ftlHashMapKeyValue), intent(in) :: self
+
+   This function does not modify the content of the container in any way. To
+   clear the contents, member function ``ftlHashMap%Clear()`` exists.
+
+
+``ftlHashMap%Size()``
+---------------------
+``size(ftlHashMap)``
+---------------------
+
+   Returns the number of entries in the ftlHashMap container.
+
+   .. code:: fortran
+
+      integer function Size(self)
+         type(ftlHashMapKeyValue), intent(in) :: self
+
+
 Element access
 **************
 
@@ -224,8 +301,8 @@ Element access
 --------------------
 
    Searches the container for an element with key and returns an iterator to it
-   if found, otherwise it returns an iterator to ftlHashMap%End() (the element
-   past the end of the container).
+   if found, otherwise it returns an iterator to ``ftlHashMap%End()`` (the
+   element past the end of the container).
 
    .. code:: fortran
 
@@ -331,3 +408,92 @@ Buckets
       integer function Bucket(self, key)
          type(ftlHashMapKeyValue), intent(in) :: self
          KEYTYPE                 , intent(in) :: key
+
+
+Hash policy
+***********
+
+
+``ftlHashMap%LoadFactor()``
+---------------------------
+
+   Returns the current load factor in the ftlHashMap container, that is the
+   ratio between the number of elements in the container (its size) and the
+   number of buckets.
+
+   .. code:: fortran
+
+      real function LoadFactor(self)
+         type(ftlHashMapKeyValue), intent(in) :: self
+
+   The load factor influences the probability of collision in the hash table
+   (i.e., the probability of two elements being located in the same bucket). The
+   container automatically increases the number of buckets to keep the load
+   factor below a specific threshold (its maxLoadFactor), causing a rehash each
+   time an expansion is needed.
+
+   To retrieve or change this threshold, use member functions GetMaxLoadFactor
+   and SetMaxLoadFactor:
+
+
+``ftlHashMap%SetMaxLoadFactor()``
+---------------------------------
+``ftlHashMap%GetMaxLoadFactor()``
+---------------------------------
+
+   Sets/Gets the maximum load factor (number of elements per bucket). The
+   container automatically increases the number of buckets if the load factor
+   exceeds this threshold.
+
+   .. code:: fortran
+
+      subroutine SetMaxLoadFactor(self, ml)
+         type(ftlHashMapKeyValue), intent(inout) :: self
+         real                    , intent(in)    :: ml
+
+      real function GetMaxLoadFactor(self)
+         type(ftlHashMapKeyValue), intent(in) :: self
+
+
+``ftlHashMap%Rehash()``
+-----------------------
+
+   Sets the number of buckets in the container to n, forcing a rehash of the
+   elements in the container.
+
+   .. code:: fortran
+
+      subroutine Rehash(self, nBuckets)
+         type(ftlHashMapKeyValue), intent(inout) :: self
+         integer                 , intent(in)    :: nBuckets
+
+   A rehash is the reconstruction of the hash table: All the elements in the
+   container are rearranged according to their hash value into the new set of
+   buckets. This may alter the order of iteration of elements within the
+   container.
+
+   Rehashes are automatically performed by the container whenever its load
+   factor is going to surpass its maxLoadFactor in an operation.
+
+   Notice that this function expects the number of buckets as argument. A
+   similar function exists, ``ftlHashMap%Reserve()``, that expects the number of
+   elements in the container as argument.
+
+
+``ftlHashMap%Reserve()``
+------------------------
+
+   Sets the number of buckets in the container (bucketCount) to the most
+   appropriate to contain at least n elements.
+
+   .. code:: fortran
+
+      subroutine Reserve(self, n)
+         type(ftlHashMapKeyValue), intent(inout) :: self
+         integer                 , intent(in)    :: n
+
+   If n is greater than the current bucketCount multiplied by the maxLoadFactor,
+   the container's bucketCount is increased and a rehash is forced.
+
+   If n is lower than that, the function has no effect.
+
