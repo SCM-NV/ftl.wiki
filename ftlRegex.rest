@@ -27,8 +27,8 @@ probably best to use the PCRE library which is available on all platforms
 (Windows, I'm looking at you here ...). Also it is more powerful than the POSIX
 regular expressions, i.e. it has non-capturing groups and many more features on
 top of what POSIX offers. Everything from the POSIX standard should also work
-with PCRE, but if you want to keep the option of linking against eiher one, you
-should stick to the POSIX standard regular expressions, specifically the
+with PCRE, but if you want to keep the option of linking against either one,
+you should stick to the POSIX standard regular expressions, specifically the
 `POSIX Extended Regular Syntax`_.
 
 .. _`PCRE library`: https://www.pcre.org
