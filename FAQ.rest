@@ -1,8 +1,14 @@
 + **Will the FTL work with my compiler?**
 
-   The FTL uses many Fortran 2003 features and hence needs a reasonably new
-   compiler. Quite a sad thing to say in the year 2017, but that's the way it
-   is.  It was tested with gfortran >= 4.9 and ifort >= 15.
+   Unfortunately, it will probably only work if you are using the very latest
+   compilers. The FTL is only really tested on ifort 17.0.2 and the gfortran 7
+   developer version right now. I try to test everything you could do with the
+   FTL in the set of unit tests included in the repository, so if you
+   sucessfully compile those and they all pass, your compiler should be fine.
+
+   I was trying to maintain compatibility with older compilers, but it's just
+   too much of a pain and I don't have the time to implement workarounds for all
+   the bugs in old compilers ...
 
 + **Can I put derived types with owning pointers into FTL containers?**
 
