@@ -37,8 +37,8 @@ that prints the contents of a dynArray of type ``T``.
       write (*,*) i, dArr%data(i)
    enddo
 
-ftlDynArray basically a Fortran reimplementation of C++'s `std::vector`_. The
-name was changed because `std::vector`_ is a really inappropriate name for
+ftlDynArray is basically a Fortran reimplementation of C++'s `std::vector`_.
+The name was changed because `std::vector`_ is a really inappropriate name for
 something that does not satisfy the mathematical definition of a vector.
 
 .. _`std::vector`: http://en.cppreference.com/w/cpp/container/vector
@@ -188,7 +188,9 @@ Construction, destruction & assignment
 ``ftlDynArray%Delete()``
 ------------------------
 
-   Destructs the container. The used storage is deallocated.
+   Destructs the container. The used storage is deallocated. Note that it is not
+   necessary to call the destructor explicitly. Memory will also be deallocated
+   automatically whenever a dynArray goes out of scope.
 
    .. code:: fortran
 
@@ -219,7 +221,8 @@ Construction, destruction & assignment
            type(ftlDynArrayT), intent(inout) :: self
            type(ftlDynArrayT), intent(in)    :: other
 
-   + Array assignment. Replaces the contents with a copy a normal Fortran array.
+   + Array assignment. Replaces the contents with a copy of a normal Fortran
+     array.
 
      .. code:: fortran
 
@@ -424,7 +427,7 @@ Modifiers
 
    .. code:: fortran
 
-      subroutine Capacity(self)
+      subroutine Clear(self)
          type(ftlDynArrayT), intent(inout) :: self
 
 
@@ -445,7 +448,7 @@ Modifiers
 
 
 ``ftlDynArray%PushBack()``
-------------------------
+--------------------------
 
    Appends an element to the end of the container. The new element is
    initialized as a copy of value.
@@ -462,7 +465,7 @@ Modifiers
 
 
 ``ftlDynArray%PopBack()``
-------------------------
+-------------------------
 
    Returns and removes the last element of the container.
 
@@ -521,7 +524,7 @@ Modifiers
            integer           , intent(in)    :: n
            T                 , intent(in)    :: val
 
-   + Insert ``n`` copies of ``val`` before iterater ``it``. Like the previous
+   + Insert ``n`` copies of ``val`` before iterator ``it``. Like the previous
      method but takes an iterator instead of an index as the insertion point.
 
      .. code:: fortran
@@ -572,7 +575,7 @@ Modifiers
 
 
 ``ftlDynArray%Erase()``
-------------------------
+-----------------------
 
    Removes specified elements from the container. Invalidates iterators and
    references at or after the point of the erase, including the ``end()``
