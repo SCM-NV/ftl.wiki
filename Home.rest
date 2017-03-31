@@ -7,7 +7,7 @@ FTL components:
 + [[ftlRegex]]
 + [[ftlAlgorithms]]
 + [[ftlHash]]
-+ ftlMemory: [[ftlSharedPtr]]
++ [[ftlSharedPtr]]
 
 Other pages:
 

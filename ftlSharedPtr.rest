@@ -24,11 +24,11 @@ the ``value`` data member.
       allocate(i)
       i = 42
 
-      call p1%New(i) ! p1 assumes ownership of i
+      call p1%AssumeOwnershipOf(i)
       write (*,*) p1%UseCount(), p1%Unique() ! prints: 1 True
       p2 = p1 ! p2 and p1 now share ownership of i
       write (*,*) p1%UseCount(), p1%Unique() ! prints: 2 False
-      call nullify(p1) ! p2 is now the only owner
+      call p1%Nullify() ! p2 is now the only owner
       write (*,*) p2%UseCount(), p2%Unique() ! prints: 1 True
 
       write (*,*) p2%value ! prints 42
@@ -38,8 +38,8 @@ the ``value`` data member.
 
    end subroutine
 
-ftlSharedPtr is basically a direct reimplementation of C++'s
-`std::shared_ptr`_.
+ftlSharedPtr is basically a reimplementation of C++'s `std::shared_ptr`_,
+though the interface is a bit more explicit.
 
 .. _`std::shared_ptr`: http://en.cppreference.com/w/cpp/memory/shared_ptr/shared_ptr
 
@@ -75,4 +75,198 @@ ftlSharedPtr uses the following macros for instantiation:
    If this macro is defined the template will be instantiated. If not, the
    template will not be instantiated.
 
-**TODO:** finish this ;-) ...
+
+
+===============================
+Methods and public data members
+===============================
+
+TODO: example usage for all methods
+
+
+``ftlSharedPtr%value``
+----------------------
+
+   Raw Fortran pointer associated with the managed object. Should be used to
+   access the pointed to object, like one would use the dereference operator on
+   C++'s `std::shared_ptr`_.
+
+   While it is technically possible to manually reassociate this pointer with
+   another object (aka ``ftlSharedPtr%value => someOtherObject``), this should
+   **never** be done. The originally pointed to object will **not** be cleaned
+   up properly! This caveat could be avoided by making ``value`` private and
+   providing a getter function, but this would prevent direct access to members
+   of the managed object (aka ``ftlSharedPtr%value%someMember``), which would be
+   very inconvenient. So **never** reassociate ``ftlSharedPtr%value`` directly.
+   Use it like you would dereference a pointer in C/C++ ...
+
+
+``ftlSharedPtr%Allocate()``
+---------------------------
+
+   Constructs a shared pointer to a newly allocated object.
+
+   .. code:: fortran
+
+      subroutine Allocate(self)
+         type(ftlSharedPtrT), intent(out) :: self
+
+
+``ftlSharedPtr%AssumeOwnershipOf()``
+------------------------------------
+
+   Constructs a shared pointer that assumes the ownership of an object pointed
+   to by a (owning!) raw Fortran pointer.
+
+   .. code:: fortran
+
+      subroutine AssumeOwnershipOf(self, p)
+         type(ftlSharedPtrT), intent(out) :: self
+         T, pointer         , intent(in)  :: p
+
+   After construction the lifetime of the object pointed by ``p`` is managed
+   by the shared pointer. The raw pointer should therefore **not** be
+   deallocated manually. It will be deallocated when the last shared pointer
+   to it goes out of scope, so deallocating it manually would result in a
+   double deallocation.
+
+
+``ftlSharedPtr assignment(=)``
+------------------------------
+
+   Assignment from another ftlSharedPtr is used to share ownership of an object:
+
+    .. code:: fortran
+
+       subroutine assignment(=)(lhs, rhs)
+          type(ftlSharedPtrT), intent(out) :: self
+          type(ftlSharedPtrT), intent(in)  :: other
+
+   If ``rhs`` is associated the ownership of the pointed object is shared by
+   both ftlSharedPtrs. The last one to go out of scope takes care of deleting
+   it. If ``rhs`` is not associated, ``lhs`` is also not associated after the
+   assignment. (Note that the two shared pointers are independently
+   unassociated. They will **not** automagically become associated to the same
+   object if only **one** of them is associated with it.)
+
+
+``ftlSharedPtr%Nullify()``
+--------------------------
+
+   .. code:: fortran
+
+      subroutine Delete(self)
+         type(ftlSharedPtrT), intent(inout) :: self
+
+   Nullifies an instance of a shared pointer (causing it to become
+   unassociated), but before has the following side effects:
+
+   + If the ``UseCount`` of the shared pointer is greater than one (meaning
+     there are other shared pointers pointing to the same object), it will be
+     decreased by one.
+
+   + If the ``UseCount`` of the shared pointer is one (meaning it is the only
+     shared pointer currently pointing to the object), the object will be
+     deallocated (and its finalizer will be called).
+
+   + If the shared pointer is already unassociated, nothing happens.
+
+   Note that it is not necessary to call ``Nullify()`` on a ftlSharedPtr
+   manually. The method is called automatically as the finalizer of
+   ftlSharedPtr, though it might be useful to call it manually in order to
+   release resources early.
+
+
+``ftlSharedPtr%Associated()``
+-----------------------------
+
+   Checks the association status of a shared pointer, similar to how the
+   ``associated()`` Fortran intrinsic works for raw pointers.
+
+   Just like for the Fortran intrinsic, there are three different versions.
+
+   + Check if a shared pointer is associated to anything at all.
+
+     .. code:: fortran
+
+        pure logical function Associated(self)
+           type(ftlSharedPtrT), intent(in) :: self
+
+     Note that all ftlSharedPtrs start out being unassociated. This is different
+     from normal Fortran pointers which (for some reason) start out being
+     undefined unless they are initialized with ``=> null()`` in the
+     declaration. This is not necessary for ftlSharedPtr. If you don't associate
+     your shared pointer with anything, it's unassociated. Period.
+
+   + Check if two shared pointers are associated with the same target.
+
+     .. code:: fortran
+
+        pure logical function Associated(self, other)
+           type(ftlSharedPtrT), intent(in) :: self
+           type(ftlSharedPtrT), intent(in) :: other
+
+   + Check if a shared pointer is associated with the same target as a raw
+     pointer. (This is the case, when the shared pointer is managing the
+     lifetime of the object pointed to by the raw pointer.)
+
+     .. code:: fortran
+
+        pure logical function Associated(self, p)
+           type(ftlSharedPtrT), intent(in) :: self
+           T, pointer         , intent(in) :: p
+
+
+``ftlSharedPtr%UseCount()``
+---------------------------
+
+   Returns the number of shared pointers currently sharing the ownership of the
+   associated object.
+
+   .. code:: fortran
+
+      pure integer function UseCount(self)
+         type(ftlSharedPtrT), intent(in) :: self
+
+
+``ftlSharedPtr%Unique()``
+-------------------------
+
+   Return whether or not the shared pointer is the only shared pointer currently
+   associated with the object. This is equivalent to checking whether or not
+   ``UseCount() == 1``.
+
+   .. code:: fortran
+
+      pure logical function Unique(self)
+         type(ftlSharedPtrT), intent(in) :: self
+
+   Note that unassociated shared pointers are **not** considered unique.
+
+
+``ftlSwap()``
+-----------------------
+``ftlSharedPtr%Swap()``
+-----------------------
+
+   Swaps two shared pointers, transferring ownership of any managed object
+   between them without destroying or altering the ``UseCount`` of either.
+
+   .. code:: fortran
+
+      subroutine Swap(self, other)
+         type(ftlSharedPtrT), intent(inout) :: self
+         type(ftlSharedPtrT), intent(inout) :: other
+
+   The same effect could also be achieved with assignment and a temporary shared
+   pointer:
+
+   .. code:: fortran
+
+      type(ftlDynArrayInt) :: sp1, sp2, tmp
+      tmp = sp2
+      sp2 = sp1
+      sp1 = tmp
+      ! ^-- same result as ftlSwap(sp1, sp2)
+
+   Using ``ftlSwap()`` is more convenient though, and (slightly) faster.
