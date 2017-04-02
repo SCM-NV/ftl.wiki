@@ -83,6 +83,9 @@ Methods and public data members
 
 TODO: example usage for all methods
 
+Object access and ownership management
+**************************************
+
 
 ``ftlSharedPtr%value``
 ----------------------
@@ -177,6 +180,10 @@ TODO: example usage for all methods
    release resources early.
 
 
+Ownership diagnostics
+*********************
+
+
 ``ftlSharedPtr%Associated()``
 -----------------------------
 
@@ -242,6 +249,10 @@ TODO: example usage for all methods
          type(ftlSharedPtrT), intent(in) :: self
 
    Note that unassociated shared pointers are **not** considered unique.
+
+
+FTL utility methods
+*******************
 
 
 ``ftlSwap()``
