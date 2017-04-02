@@ -652,3 +652,17 @@ FTL utility methods
    Note however, that this way of swapping is an O(N) operation, while ftlSwap
    is O(1) with a really small prefactor (it only swaps some pointers). Use
    ftlSwap whenever you want to exchange two dynArrays.
+
+
+``ftlMove()``
+-------------
+
+   Transfers all the data from one dynArray to another. The source array becomes
+   uninitialized in the process. It's essentially like the Fortran 2003
+   intrinsic ``move_alloc``, but for ftlDynArrays.
+
+   .. code:: fortran
+
+      subroutine ftlMoveDynArray(src, dest)
+         type(ftlDynArrayT), intent(inout) :: src
+         type(ftlDynArrayT), intent(out)   :: dest
