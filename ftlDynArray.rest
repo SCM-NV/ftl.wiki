@@ -663,6 +663,6 @@ FTL utility methods
 
    .. code:: fortran
 
-      subroutine ftlMoveDynArray(src, dest)
+      subroutine ftlMove(src, dest)
          type(ftlDynArrayT), intent(inout) :: src
          type(ftlDynArrayT), intent(out)   :: dest

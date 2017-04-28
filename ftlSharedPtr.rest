@@ -274,10 +274,24 @@ FTL utility methods
 
    .. code:: fortran
 
-      type(ftlDynArrayInt) :: sp1, sp2, tmp
+      type(ftlSharedPtrInt) :: sp1, sp2, tmp
       tmp = sp2
       sp2 = sp1
       sp1 = tmp
       ! ^-- same result as ftlSwap(sp1, sp2)
 
    Using ``ftlSwap()`` is more convenient though, and (slightly) faster.
+
+
+``ftlMove()``
+-------------
+
+   Transfers the ownership of an object from one shared pointer to another. The
+   useCount is unchanged and the source shared pointer becomes unassociated in
+   the process.
+
+   .. code:: fortran
+
+      subroutine ftlMove(src, dest)
+         type(ftlSharedPtrT), intent(inout) :: src
+         type(ftlSharedPtrT), intent(out)   :: dest
