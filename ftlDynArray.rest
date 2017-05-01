@@ -77,6 +77,14 @@ ftlDynArray uses the following macros for instantiation:
    container (e.g. its name and the kind of iterator it provides) will be passed
    on to subsequent template instantiations (e.g. [[ftlAlgorithms]]).
 
+``FTL_TEMPLATE_TYPE_PROVIDES_FTLMOVE``
+   This macro should be defined if the template type implements the ``ftlMove``
+   method. This is useful for large types containing arrays or owning pointers
+   so that copying would be expensive. The ftlDynArray container will then use
+   the ``ftlMove`` method of the template type to move elements around the
+   container, e.g. when shifting everything after erasing an element in the
+   middle.
+
 
 Example instantiations
 **********************
@@ -666,3 +674,7 @@ FTL utility methods
       subroutine ftlMove(src, dest)
          type(ftlDynArrayT), intent(inout) :: src
          type(ftlDynArrayT), intent(out)   :: dest
+
+   Note that it is *not* necessary for the template type to implement
+   ``ftlMove`` in order for the ftlDynArray to be moveable. The ftlDynArray is
+   always moveable, no matter if the template type is moveable.

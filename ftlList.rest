@@ -518,3 +518,21 @@ FTL utility methods
    Note however, that this way of swapping is an O(N) operation, while ftlSwap
    is O(1) with a really small prefactor (it only swaps some pointers). Use
    ftlSwap whenever you want to exchange two lists.
+
+
+``ftlMove()``
+-------------
+
+   Moves the contents of one list to another list.
+
+   .. code:: fortran
+
+      subroutine ftlMove(src, dest)
+         type(ftlListT), intent(inout) :: src
+         type(ftlListT), intent(out)   :: dest
+
+   This is an O(1) operation. The src list is empty after the moving.
+
+   Note that it is *not* necessary for the template type to implement
+   ``ftlMove`` in order for the ftlList to be moveable. The ftlList is always
+   moveable, no matter if the template type is moveable.
