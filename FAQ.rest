@@ -1,23 +1,55 @@
-+ **Will the FTL work with my compiler?**
+* **Will the FTL work with my compiler?**
 
    Unfortunately, it will probably only work if you are using the very latest
-   compilers. The FTL is only really tested on ifort 17.0.2 and the gfortran 7
-   developer version right now. I try to test everything you could do with the
-   FTL in the set of unit tests included in the repository, so if you
-   sucessfully compile those and they all pass, your compiler should be fine.
+   compilers. The FTL is only really tested on ifort 17.0.2 and gfortran 7 right
+   now. I try to test everything you could do with the FTL in the set of unit
+   tests included in the repository, so if you sucessfully compile those and
+   they all pass, your compiler should be fine.
 
    I was trying to maintain compatibility with older compilers, but it's just
    too much of a pain and I don't have the time to implement workarounds for all
    the bugs in old compilers ...
 
-+ **Can I put derived types with owning pointers into FTL containers?**
+* **Can I put derived types with owning pointers into FTL containers?**
 
-   No. Well, technically you can, but you would have to make sure to deallocate
-   these pointers (or whatever other resource the type has acquired) manually
-   before calling a method like erase or letting the container go out of scope.
-   This is super inconvenient, but it will be fixed in the too distant future ...
+   Yes, you can! The FTL has full support for template types that own resources
+   through pointers. However there are some requirements:
 
-+ **Can I use the FTL in a proprietary application?**
+   + Your type should have a defined *elemental* and *type-bound* assignment
+     that makes a deep copy, i.e. not only copies the pointers but makes a copy
+     of the data pointed to. The assignment absolutely *has* to be type-bound. If
+     it is not, it will not be triggered automatically when other derived types
+     containing it are assigned. That would (for some reason) trigger the
+     intrinsic assignment which makes a shallow copy of owning pointers. This
+     issue has been discussed `here`_ on StackOverflow. Actually I see no reason
+     to ever use a non-type bound assigment in modern Fortran code. The
+     assignment also *has* to be elemental (but can be *impure*). Otherwise
+     intrinsic assignment would be triggered when assigning arrays of your
+     template type, which happens for example inside ftlDynArray. You probably
+     want an elemental assignment anyway. I can't think of a reason not to make
+     a defined assignment elemental.
+
+   + Your type has to have an *elemental* finalizer that cleans up the owned
+     resources. All of the cleanup in the FTL relies on the Fortran 2003
+     finalization. If this is not how your type cleans up after itself, you can
+     currently *not* put it into FTL containers. Note that the finalizer *has*
+     to be elemental. Your probably want that anyway for all finalizers, as
+     otherwise the elements of an array of that type are not finalized when the
+     array goes out of scope. Note that you can declare the finalizer *impure*
+     (that is a Fortran 2008 feature) if necessary. The finalizer should also be
+     safe to call on already finalized objects, i.e. ``deallocate`` should be
+     protected by an ``if(allocated())`` and so on.
+
+   + Optionally, your type might also want to implement ``ftlMove``.
+
+   Have a look at the derived type in ``instantiations/derived_types/Leaky.f90``.
+   This type allocates memory through a pointer and hence requires finalization.
+   That all of this works is tested in the FTL unit tests, so if your type
+   follows this example you should be fine.
+
+.. _`here`: https://stackoverflow.com/questions/19064132
+
+* **Can I use the FTL in a proprietary application?**
 
    Yes, absolutely! Section 3 of the `GNU Lesser General Public License`_
    permits the inclusion of material from header files into proprietary code.
