@@ -57,6 +57,15 @@ ftlList uses the following macros for instantiation:
    container (e.g. its name and the kind of iterator it provides) will be passed
    on to subsequent template instantiations (e.g. [[ftlAlgorithms]]).
 
+``FTL_TEMPLATE_TYPE_PROVIDES_FTLMOVE``
+   This macro should be defined if the template type implements the ``ftlMove``
+   method. This is useful for large types containing arrays or owning pointers
+   so that copying would be expensive. The ftlList container will then use the
+   ``ftlMove`` method of the template type to move elements around instead of
+   doing deep copies via (user defined) assignment. Currently this is only used
+   to move the instance of the type out of the list into the return values of
+   the ``PopBack`` or ``PopFront`` methods.
+
 
 Example instantiations
 **********************
@@ -534,5 +543,5 @@ FTL utility methods
    This is an O(1) operation. The src list is empty after the moving.
 
    Note that it is *not* necessary for the template type to implement
-   ``ftlMove`` in order for the ftlList to be moveable. The ftlList is always
-   moveable, no matter if the template type is moveable.
+   ``ftlMove`` in order for the ftlList to be movable. The ftlList is always
+   movable, no matter if the template type is movable.

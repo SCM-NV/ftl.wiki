@@ -676,5 +676,5 @@ FTL utility methods
          type(ftlDynArrayT), intent(out)   :: dest
 
    Note that it is *not* necessary for the template type to implement
-   ``ftlMove`` in order for the ftlDynArray to be moveable. The ftlDynArray is
-   always moveable, no matter if the template type is moveable.
+   ``ftlMove`` in order for the ftlDynArray to be movable. The ftlDynArray is
+   always movable, no matter if the template type is movable.
