@@ -6,9 +6,50 @@
    tests included in the repository, so if you sucessfully compile those and
    they all pass, your compiler should be fine.
 
+   Note that even with gfortran 7, the unit tests currently have a memory leak,
+   due to the fact that gfortran does not implement finalization of function
+   return values. Hopefully, they will fix this at some point.
+
    I was trying to maintain compatibility with older compilers, but it's just
    too much of a pain and I don't have the time to implement workarounds for all
    the bugs in old compilers ...
+
+
+* **What's the deal with ftlMove and ftlSwap**
+
+   ``ftlMove`` is a small subroutine that moves the contents of a derived type
+   from one instance to another. All FTL types define this function, so that
+   they can be moved around without unnecessary copies to temporaries. As an
+   example you can think of ``ftlMove`` for ``ftlDynArray`` as an equivalent to
+   Fortran's ``move_alloc`` intrinsic for plain old arrays. ``ftlSwap`` is also
+   provided to conveniently swap instances of FTL types.
+
+   It is also a good practice to implement the ``ftlMove`` subroutine for the
+   template types that are put into the FTL containers. If a template type
+   provides the ``ftlMove`` methods one can define the
+   ``FTL_TEMPLATE_TYPE_PROVIDES_FTLMOVE`` macro before template instantiation
+   and the containers will internally use ``ftlMove`` where possible, e.g. when
+   shifting the elements in an ``ftlDynArray`` after deleting an element in the
+   middle. It is also extremely useful for some of the ``ftlAlgorithms`` like
+   ``ftlSort`` which need to swap lots of instances of the template type. The
+   performance gains can be massive if the template type is large and expensive
+   to copy. The signature of the ``ftlMove`` function could look like this:
+
+   .. code:: fortran
+
+      subroutine ftlMove(src, dest)
+         type(YourType), intent(inout) :: src
+         type(YourType), intent(out)   :: dest
+
+   The intents in this signature are not a requirement, but ``inout`` on the
+   source and ``out`` on the destination makes sense. You might also want to
+   declare the subroutine elemental, though this is not required by the FTL
+   containers.
+
+   Note that it is not necesssary to define ``ftlSwap`` for your template types.
+   After all swapping two instances can always be done by (cheaply) moving to a
+   temporary. So ``ftlMove`` is all that is needed.
+
 
 * **Can I put derived types with owning pointers into FTL containers?**
 
@@ -21,7 +62,7 @@
      it is not, it will not be triggered automatically when other derived types
      containing it are assigned. That would (for some reason) trigger the
      intrinsic assignment which makes a shallow copy of owning pointers. This
-     issue has been discussed `here`_ on StackOverflow. Actually I see no reason
+     issue has been discussed `here`_ on StackOverflow. Actually, I see no reason
      to ever use a non-type bound assigment in modern Fortran code. The
      assignment also *has* to be elemental (but can be *impure*). Otherwise
      intrinsic assignment would be triggered when assigning arrays of your
@@ -40,7 +81,8 @@
      safe to call on already finalized objects, i.e. ``deallocate`` should be
      protected by an ``if(allocated())`` and so on.
 
-   + Optionally, your type might also want to implement ``ftlMove``.
+   + Optionally, your type might also want to implement ``ftlMove``, see the
+     above FAQ entry.
 
    Have a look at the derived type in ``instantiations/derived_types/Leaky.f90``.
    This type allocates memory through a pointer and hence requires finalization.
@@ -48,6 +90,15 @@
    follows this example you should be fine.
 
 .. _`here`: https://stackoverflow.com/questions/19064132
+
+
+* **Can I put polymorphic types into FTL containers?**
+
+   No, at the moment you can not. It is probably not too hard to support that.
+   Probably we would only need to replace ``type()`` with ``class()`` in the
+   definition of the ``FTL_TEMPLATE_TYPE_WRAP`` macro, bit so far noone tested
+   that ...
+
 
 * **Can I use the FTL in a proprietary application?**
 
