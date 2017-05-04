@@ -171,11 +171,11 @@ Construction, destruction & assignment
    Assignment of one ftlHashMap to another is exactly the same as
    copy-construction, see above.
 
-  .. code:: fortran
+   .. code:: fortran
 
-     subroutine assignment(=)(self, other)
-        type(ftlHashMapKeyValue), intent(out) :: self
-        type(ftlHashMapKeyValue), intent(in)  :: other
+      subroutine assignment(=)(self, other)
+         type(ftlHashMapKeyValue), intent(out) :: self
+         type(ftlHashMapKeyValue), intent(in)  :: other
 
 
 Iterators
