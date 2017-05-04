@@ -129,19 +129,29 @@ Construction, destruction & assignment
 ``ftlHashMap%New()``
 --------------------
 
-   Constructs a new ftlHashMap container with a specified number of buckets.
+   Constructs a new ftlHashMap container. There a two versions:
 
-   .. code:: fortran
+   + Constructs an empty container with a specified number of buckets.
 
-      subroutine New(self, nBuckets)
-         type(ftlHashMapKeyValue), intent(out) :: self
-         integer                 , intent(in)  :: nBuckets
+      .. code:: fortran
 
-   For best performance, the initial number of buckets should be chosen to be
-   slightly larger than the expected number of elements to be stored in the
-   container. If this information is not available, it should be a small number
-   as the number of buckets will grow dynamically as more elements are stored in
-   the container.
+         subroutine New(self, nBuckets)
+            type(ftlHashMapKeyValue), intent(out) :: self
+            integer                 , intent(in)  :: nBuckets
+
+      For best performance, the initial number of buckets should be chosen to be
+      slightly larger than the expected number of elements to be stored in the
+      container. If this information is not available, it should be a small number
+      as the number of buckets will grow dynamically as more elements are stored in
+      the container.
+
+   + Constructs an ftlHashMap as a copy of another ftlHashMap.
+
+      .. code:: fortran
+
+         subroutine New(self, other)
+            type(ftlHashMapKeyValue), intent(out) :: self
+            type(ftlHashMapKeyValue), intent(in)  :: self
 
 
 ``ftlHashMap%Delete()``
@@ -153,6 +163,19 @@ Construction, destruction & assignment
 
       subroutine Delete(self)
          type(ftlHashMapKeyValue), intent(inout) :: self
+
+
+``ftlHashMap assignment(=)``
+----------------------------
+
+   Assignment of one ftlHashMap to another is exactly the same as
+   copy-construction, see above.
+
+  .. code:: fortran
+
+     subroutine assignment(=)(self, other)
+        type(ftlHashMapKeyValue), intent(out) :: self
+        type(ftlHashMapKeyValue), intent(in)  :: other
 
 
 Iterators
