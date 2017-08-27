@@ -70,7 +70,7 @@ overview of ftlString is probably enough to get started. So here it is:
 .. code:: fortran
 
    ! declaration of strings
-   type(ftlString) :: string
+   type(ftlString) :: string, sep
    ! ... and arrays of string:
    type(ftlString), allocatable :: arrayOfStrings(:)
 
@@ -79,17 +79,22 @@ overview of ftlString is probably enough to get started. So here it is:
    character(len=10) :: rawFixLen
 
 
-   ! initialization is easiest through assignment:
+   ! initialization is easiest through assignment
    string = 'this is my test string'
 
    ! reading into ftlStrings also works
    read (unit,*) string
-   ! that would read until the end of the record, so one line in practice
+   ! ^--- that would read until the end of the record, so one line in practice
 
    ! reading from a unit until the end-of-file
    call string%ReadUntilEOF(unit)
    ! string now contains multiple lines separated by newline characters
 
+   ! writing the string to a unit
+   write (unit,*) string
+
+   ! slicing (unfortunately has to be done on the raw string)
+   string = string%raw(1:3)
 
    ! assignment to deferred-length raw Fortran strings
    rawDefLen = string
@@ -97,12 +102,52 @@ overview of ftlString is probably enough to get started. So here it is:
    ! assignment to fixed-length raw Fortran strings (possibly truncating)
    rawFixLen = string%raw
 
-
    ! passing ftlStrings to subroutines that expect plain Fortran strings
    call myOldSubroutine(string%raw)
    ! it's ok if myOldSubroutine changes the string!
 
-   ...
+   ! concatenation with ftlString as a result
+   string = string + 'bla'
+
+   ! concatenation with a raw Fortran string as a result
+   call myOldSubroutine(string // 'bla')
+
+   ! querying the size
+   i = size(string)
+   ! ... or ...
+   i = len(string)
+   ! produces exactly the same result
+
+   ! string comparison
+   if (string == 'bla') ...
+   if (string /= 'bla') ...
+   ! Note that trailing spaces are taken into consideration (unlike for normal
+   ! Fortran strings, where they are ignored). If len(str1) /= len(str2), the two
+   ! strings will ALWAYS compare unequal, even if the difference is just
+   ! trailing spaces ...
+
+   ! conversion from/to numeric types
+   string = ftlString(42)
+   if (string%IsInt()) ...
+   i = int(string)
+   string = ftlString(13.37)
+   if (string%IsReal()) ...
+   r = real(string)
+   string = ftlString((0.0,1.0))
+   c = complex(string)
+   if (string%IsComplex()) ...
+
+   ! Fortran string methods:
+   string = trim(string)
+   string = adjustl(string)
+   ! ... and others
+
+   ! Python string methods:
+   arrayOfStrings = string%Split(' ')
+   string = sep%Join(arrayOfStrings)
+   arrayOfStrings = string%SplitLines()
+   string = string%Replace('before', 'after')
+   ! ... and others
 
 
 
