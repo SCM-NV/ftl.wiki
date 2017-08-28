@@ -1,5 +1,5 @@
 ftlArray provides iterators for plain Fortran arrays. This allows the
-[[ftlAlgorithms]] (see below) to work on normal Fortran arrays.
+[[ftlAlgorithms]] to work on normal Fortran arrays.
 
 If the ftlArray template is instantiated for a particular template type, it
 provides ``Begin()`` and ``End()`` functions for arrays of that type. These
@@ -76,6 +76,10 @@ ftlArray uses the following macros for instantiation:
 =======
 Methods
 =======
+
+
+Iterators
+*********
 
 
 ``Begin(array)``
