@@ -6,6 +6,7 @@ FTL components:
 + [[ftlString]]
 + [[ftlRegex]]
 + [[ftlAlgorithms]]
++ [[ftlArray]]
 + [[ftlHash]]
 + [[ftlSharedPtr]]
 
