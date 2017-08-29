@@ -94,10 +94,14 @@
 
 * **Can I put polymorphic types into FTL containers?**
 
-   No, at the moment you can not. It is probably not too hard to support that.
-   Probably we would only need to replace ``type()`` with ``class()`` in the
-   definition of the ``FTL_TEMPLATE_TYPE_WRAP`` macro, bit so far noone tested
-   that ...
+   No, unfortunately not. At least if you mean having a container of e.g.
+   ``ShapeType`` that then stores instances of the derived ``CircleType`` and
+   ``TriangleType``. I don't think I can make that possible with the current
+   Fortran standard, at least not for ``ftlDynArray``.
+
+   As a workaround you can make a derived type (e.g. ``ShapeContainerElement``)
+   that contains a single allocatable ``ShapeType`` and then put that one into
+   the FTL containers.
 
 
 * **Can I use the FTL in a proprietary application?**
