@@ -28,7 +28,7 @@ after the colon. Looks like Python, doesn't it?
 .. code:: fortran
 
    integer :: i
-   type(ftlString) :: line, space
+   type(ftlString) :: line
    type(ftlString), allocatable :: words(:)
 
    line = 'Some important number: 41'
@@ -40,8 +40,7 @@ after the colon. Looks like Python, doesn't it?
          exit
       endif
    enddo
-   space = ' '
-   line = space%Join(words)
+   line = Join(' ', words)
    write (*,*) line ! prints: 'Some important number: 42'
 
 Note that an ftlString is just a wrapper (with methods) around a single, public
@@ -70,7 +69,7 @@ overview of ftlString is probably enough to get started. So here it is:
 .. code:: fortran
 
    ! declaration of strings
-   type(ftlString) :: string, sep
+   type(ftlString) :: string
    ! ... and arrays of string:
    type(ftlString), allocatable :: arrayOfStrings(:)
 
@@ -144,7 +143,7 @@ overview of ftlString is probably enough to get started. So here it is:
 
    ! Python string methods:
    arrayOfStrings = string%Split(' ')
-   string = sep%Join(arrayOfStrings)
+   string = Join(' ', arrayOfStrings)
    arrayOfStrings = string%SplitLines()
    string = string%Replace('before', 'after')
    ! ... and others
