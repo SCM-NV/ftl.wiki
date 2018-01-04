@@ -446,7 +446,7 @@ Modifiers
            integer               , intent(in)    :: n
            T                     , intent(in)    :: val
 
-   + Insert a copy of ``array`` before interator ``it``.
+   + Insert a copy of ``array`` before iterator ``it``.
 
      .. code:: fortran
 

@@ -552,7 +552,7 @@ Modifiers
            integer           , intent(in)    :: pos
            T                 , intent(in)    :: array(:)
 
-   + Insert a copy of ``array`` before interator ``it``.
+   + Insert a copy of ``array`` before iterator ``it``.
 
      .. code:: fortran
 
