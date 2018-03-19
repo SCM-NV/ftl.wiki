@@ -678,3 +678,13 @@ FTL utility methods
    Note that it is *not* necessary for the template type to implement
    ``ftlMove`` in order for the ftlDynArray to be movable. The ftlDynArray is
    always movable, no matter if the template type is movable.
+
+   It is also possible to move an allocatable Fortran array into a dynArray:
+
+   .. code:: fortran
+
+      subroutine ftlMove(src, dest)
+         T, allocatable    , intent(inout) :: src(:)
+         type(ftlDynArrayT), intent(out)   :: dest
+
+   The allocatable ``src`` becomes deallocated in the process.
