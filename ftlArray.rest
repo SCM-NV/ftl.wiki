@@ -18,16 +18,17 @@ iterators. This sounds much more complicated than it is. Here is an example:
    #include "ftlArray.F90_template"
    #include "ftlAlgorithms.F90_template"
 
-This produces the module ``ftlArrayInt`` which gives all arrays of ``integer``
-the ``Begin()`` and ``End()`` methods, that return random access iterators. That
-in itself is not too useful, but we also instatiated the [[ftlAlgorithms]]
-template, which produced the ``ftlArrayIntAlgorithms`` module that provides the
-usual algorithms working on plain Fortran arrays of integers:
+This produces the module ``ftlArrayIntModule`` which gives all arrays of
+``integer`` the ``Begin()`` and ``End()`` methods, that return random access
+iterators. That in itself is not too useful, but we also instatiated the
+[[ftlAlgorithms]] template, which produced the ``ftlArrayIntAlgorithmsModule``
+module that provides the usual algorithms working on plain Fortran arrays of
+integers:
 
 .. code:: fortran
 
-   use ftlArrayInt
-   use ftlArrayIntAlgorithms
+   use ftlArrayIntModule
+   use ftlArrayIntAlgorithmsModule
 
    integer, allocatable :: a(:)
 
