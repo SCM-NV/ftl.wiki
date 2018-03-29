@@ -85,6 +85,42 @@ ftlDynArray uses the following macros for instantiation:
    container, e.g. when shifting everything after erasing an element in the
    middle.
 
+Specialization for ftlString elements
+*************************************
+
+There is a specialization of the ftlDynArray template for ftlString as the
+element type. It is accessed by defining ``FTL_TEMPLATE_TYPE_IS_FTLSTRING``:
+
+.. code:: fortran
+
+   #define FTL_TEMPLATE_TYPE_IS_FTLSTRING
+   #define FTL_TEMPLATE_TYPE_NAME String
+   #define FTL_INSTANTIATE_TEMPLATE
+   #include "ftlDynArray.F90_template"
+
+This adds alternative versions for all methods that accept an ftlString as
+input. The alternative version accepts a plain Fortran character variable as
+input instead of a ``ftlString``. This in convenient when passing a string
+literal. Of course the normal versions accepting an ``ftlString`` are also
+available.
+
+.. code:: fortran
+
+   use ftlDynArrayStringModule
+   type(ftlDynArrayString) :: words
+
+   words = ['hello','world']
+   call words%PushBack('of')
+   call words%PushBack('Fortran')
+   ! ... is much more convenient than ...
+   words = [ftlString('hello'),ftlString('world')]
+   call words%PushBack(ftlString('of'))
+   call words%PushBack(ftlString('Fortran'))
+   ! ... but both versions are totally equivalent
+
+The ftlDynArray template has already been instantiated for ftlStrings in
+``src/instantiations/ftlDynArrayString.f90``.
+
 
 Example instantiations
 **********************
