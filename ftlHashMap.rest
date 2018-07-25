@@ -6,9 +6,10 @@ Internally, the elements are not sorted in any particular order, but organized
 into buckets. Which bucket an element is placed into depends entirely on the
 hash of its key. This allows fast access to individual elements, since once the
 hash is computed, it refers to the exact bucket the element is placed into. The
-key types have to implement the ``ftlHash`` method. Hash functions for the basic
-Fortran types are predefined in the [[ftlHash]] module and can be combined to
-implement hash functions for any derived types.
+key types have to implement the ``ftlHash`` method and be comparable with the
+``==`` operator. Hash functions for the basic Fortran types are predefined in
+the [[ftlHash]] module and can be combined to implement hash functions for any
+derived types.
 
 ftlHashMap basically a Fortran reimplementation of C++'s `std::unordered_map`_
 with a slightly different (and more intuitive) interface.
@@ -27,16 +28,18 @@ Macros
 ftlHashMap uses the following macros for instantiation:
 
 ``FTL_TEMPLATE_TYPE``
-   The type of the *values* to be stored in the container, e.g. ``integer(8)``
-   or ``MyDerivedType``. Do *not* add the enclosing ``type()`` for derived
-   types.
+   The type of the *values* to be stored in the container, e.g.
+   ``integer(int64)`` or ``MyDerivedType``. Do *not* add the enclosing
+   ``type()`` for derived types.
 
 ``FTL_TEMPLATE_TYPE_IS_DERIVED``
    This needs to be defined if ``FTL_TEMPLATE_TYPE`` is a derived type.
 
 ``FTL_TEMPLATE_TYPE_MODULE``
    The name of the module in which ``FTL_TEMPLATE_TYPE`` is defined. Specifying
-   this is probably only necessary if ``FTL_TEMPLATE_TYPE`` is a derived type.
+   this is probably only necessary if ``FTL_TEMPLATE_TYPE`` is a derived type,
+   or uses a kind defined in another module, e.g. ``int64`` from the
+   ``iso_fortran_env`` module.
 
 ``FTL_TEMPLATE_TYPE_NAME``
    A convenient user-readable name for the *value* type, e.g. ``Int``. This will
@@ -47,17 +50,19 @@ ftlHashMap uses the following macros for instantiation:
 
 ``FTL_TEMPLATE_KEYTYPE``
    The type of the *keys* used to access elements of the container, e.g.
-   ``integer(8)`` or ``MyDerivedType``. Do *not* add the enclosing ``type()``
-   for derived types.
+   ``integer(int64)`` or ``MyDerivedType``. Do *not* add the enclosing
+   ``type()`` for derived types.
 
 ``FTL_TEMPLATE_KEYTYPE_IS_DERIVED``
-   This needs to be defined if ``FTL_TEMPLATE_KEYTYPE`` is a derived type.
-   If the key type is derived, it **must** implement a ``ftlHash`` function.
+   This needs to be defined if ``FTL_TEMPLATE_KEYTYPE`` is a derived type. If
+   the key type is derived, it **must** implement the ``ftlHash`` function and
+   be comparable with the ``==`` operator.
 
 ``FTL_TEMPLATE_KEYTYPE_MODULE``
    The name of the module in which ``FTL_TEMPLATE_KEYTYPE`` is defined.
    Specifying this is probably only necessary if ``FTL_TEMPLATE_KEYTYPE`` is a
-   derived type.
+   derived type, or uses a kind defined in another module, e.g. ``int64`` from
+   the ``iso_fortran_env`` module.
 
 ``FTL_TEMPLATE_KEYTYPE_NAME``
    A convenient user-readable name for the *key* type, e.g. ``String``. This
@@ -357,9 +362,9 @@ Modifiers
 
      .. code:: fortran
 
-        subroutine Erase(self, key)
+        subroutine Erase(self, it)
            type(ftlHashMapKeyValue)        , intent(inout) :: self
-           type(ftlHashMapKeyValueIterator), intent(in)    :: key
+           type(ftlHashMapKeyValueIterator), intent(in)    :: it
 
    + Removes all entries in the (half open) range delimited by the iterators
      [first,last).

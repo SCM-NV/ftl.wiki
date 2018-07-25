@@ -3,6 +3,7 @@ FTL components:
 + [[ftlDynArray]]
 + [[ftlList]]
 + [[ftlHashMap]]
++ [[ftlHashSet]]
 + [[ftlString]]
 + [[ftlRegex]]
 + [[ftlAlgorithms]]
