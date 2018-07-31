@@ -1,12 +1,13 @@
 * **Will the FTL work with my compiler?**
 
-   Unfortunately, it will probably only work if you are using the very latest
-   compilers. The FTL is only really tested on ifort 17.0.2 and gfortran 7 right
-   now. I try to test everything you could do with the FTL in the set of unit
-   tests included in the repository, so if you sucessfully compile those and
-   they all pass, your compiler should be fine.
+   Unfortunately, it will probably only work if you are using a fairly recent
+   compiler that comes with an integreated CPP like preprocessor.  The FTL is
+   tested on ifort >17 and gfortran >7 and nagfor 6.2 right now. I try to test
+   everything you could do with the FTL in the set of unit tests included in the
+   repository, so if you sucessfully compile those and they all pass, your
+   compiler should be fine.
 
-   Note that even with gfortran 7, the unit tests currently have a memory leak,
+   Note that even with gfortran >7, the unit tests currently have a memory leak,
    due to the fact that gfortran does not implement finalization of function
    return values. Hopefully, they will fix this at some point.
 
