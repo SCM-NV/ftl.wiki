@@ -107,10 +107,16 @@
 
 * **Can I use the FTL in a proprietary application?**
 
-   Yes, absolutely! Section 3 of the `GNU Lesser General Public License`_
-   permits the inclusion of material from header files into proprietary code.
-   Since the entire FTL is basically a collection of header files, the entire
-   library is covered under section 3. However, if you fix bugs in or otherwise
-   improve the FTL, you are required to publish these changes.
+   Yes, you can. Section 3 of the `GNU Lesser General Public License`_ permits
+   the inclusion of material from header files into proprietary code.  Since the
+   FTL is mostly a collection of header files, (almost) the entire library is
+   covered under section 3. However, if you fix bugs in or otherwise improve the
+   FTL, you are required to publish these changes.
 
-.. _`GNU Lesser General Public License`: https://www.gnu.org/licenses/lgpl-3.0.txt
+   The Fortran Template Library is an Open Source project supported by Software
+   for Chemistry and Materials BV (SCM). Note that as an exception to the LGPL
+   license, you agree to grant SCM a `BSD 3-clause license`_ to the contributions
+   you commit to this Github repository or provide to SCM in another manner.
+
+.. _`GNU Lesser General Public License`: https://opensource.org/licenses/LGPL-3.0
+.. _`BSD 3-clause license`: https://opensource.org/licenses/BSD-3-Clause
