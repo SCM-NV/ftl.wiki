@@ -40,9 +40,14 @@ you should stick to the POSIX standard regular expressions, specifically the
 Building & linking
 ==================
 
-TODO
+Check how ftlRegex is built in the makefile that comes with the FTL. In summary you have two options:
 
+1. Compile with "-DUSE_PCRE" and link with "-lpcreposix -lpcre". This will use the PCRE library as the regex engine.
+2. Compile without "-DUSE_PCRE" and link with nothing. This will use the standard POSIX regular expressions as the regex engine.
 
+Note that compilation of the ftlRegex.F90 file requires the "configure_ftlRegex.inc" file, which contains the numeric values of some of the enums in the C headers. This file can be generated with the small C program in the configure directory. Again, just check what the makefile of the FTL does ...
+
+Unfortunately the numeric values tend to differ between the PCRE POSIX header file and regex.h, so you need to make sure that this is consistent during compilation and linking, i.e. do not compile with "-DUSE_PCRE" but then link against the standard POSIX regex engine. The linking will succeed, but the resulting ftlRegex library will do strange things at runtime ...
 
 ===============================
 Derived types in ftlRegexModule
