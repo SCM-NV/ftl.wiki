@@ -130,7 +130,7 @@ Construction, destruction & assignment
 
          subroutine New(self, other)
             type(ftlHashSetT), intent(out) :: self
-            type(ftlHashSetT), intent(in)  :: self
+            type(ftlHashSetT), intent(in)  :: other
 
 
 ``ftlHashSet%Delete()``
@@ -255,13 +255,18 @@ Element access
 
    .. code:: fortran
 
-      subroutine Set(self, key, value)
+      subroutine Insert(self, value)
          type(ftlHashSetT), intent(inout) :: self
          T                , intent(in)    :: value
 
    Insertion into the set is a constant time operation, except for the case
    where the insertion causes the maximum load factor to be exceeded. In this
    case all N elements of the set are rehashed, which is an O(N) operation.
+
+   If the insertion causes a rehash, all iterators are invalidated. Otherwise
+   iterators are not affected. Pointers to elements of the set (e.g.
+   ``p => it%value``) are never invalidated by insertion, even if the iterator
+   they were obtained from is invalidated by a rehash.
 
 
 ``ftlHashSet%Has()``
@@ -311,7 +316,9 @@ Modifiers
 ----------------------
 
    Removes entries from the ftlHashSet container, reducing the size of the
-   container by the number of removed elements.
+   container by the number of removed elements. Only iterators and pointers to
+   the removed elements are invalidated. All other iterators and pointers
+   remain valid.
 
    + Remove the entry with a particular value. This has no effect if the set
      contains no such entry.
@@ -344,6 +351,7 @@ Modifiers
 ----------------------
 
    Removes all entries from the set, leaving it with a size of zero.
+   Invalidates all iterators and all pointers to elements of the set.
 
    .. code:: fortran
 
@@ -446,6 +454,9 @@ Hash policy
       real function GetMaxLoadFactor(self)
          type(ftlHashSetT), intent(in) :: self
 
+   If the current load factor exceeds the new maximum, the set is rehashed,
+   which invalidates all iterators. Pointers to elements remain valid.
+
 
 ``ftlHashSet%Rehash()``
 -----------------------
@@ -462,7 +473,8 @@ Hash policy
    A rehash is the reconstruction of the hash table: All the elements in the
    container are rearranged according to their hash value into the new set of
    buckets. This may alter the order of iteration of elements within the
-   container.
+   container. A rehash invalidates all iterators. Pointers to elements remain
+   valid, as the elements themselves are not moved in memory.
 
    Rehashes are automatically performed by the container whenever its load
    factor is going to surpass its maxLoadFactor in an operation.
@@ -485,7 +497,8 @@ Hash policy
          integer          , intent(in)    :: n
 
    If n is greater than the current bucketCount multiplied by the maxLoadFactor,
-   the container's bucketCount is increased and a rehash is forced.
+   the container's bucketCount is increased and a rehash is forced. This
+   invalidates all iterators, but pointers to elements remain valid.
 
    If n is lower than that, the subroutine has no effect.
 

@@ -156,7 +156,7 @@ Construction, destruction & assignment
 
          subroutine New(self, other)
             type(ftlHashMapKeyValue), intent(out) :: self
-            type(ftlHashMapKeyValue), intent(in)  :: self
+            type(ftlHashMapKeyValue), intent(in)  :: other
 
 
 ``ftlHashMap%Delete()``
@@ -281,6 +281,12 @@ Element access
    where the insertion causes the maximum load factor to be exceeded. In this
    case all N elements of the map are rehashed, which is an O(N) operation.
 
+   If the insertion causes a rehash, all iterators are invalidated. Otherwise
+   iterators are not affected. Pointers to values in the map (e.g. obtained
+   from ``ftlHashMap%Get()``) are never invalidated by ``Set()``. If an entry
+   with key already exists, its value is overwritten in place, so pointers to
+   it remain valid and point to the new value.
+
 
 ``ftlHashMap%Get()``
 --------------------
@@ -296,8 +302,9 @@ Element access
          TYPE, pointer                        :: Get
 
    Getting the value to a particular key is always a constant time operation.
-   Note that the returned pointer is currently *not* guaranteed to remain valid
-   if the map is rehashed (which might happen any time an element is inserted).
+   The returned pointer remains valid until the entry is erased, or the map is
+   cleared, deleted, reconstructed with ``New()`` or assigned to. In particular,
+   inserting other elements and rehashing the map do *not* invalidate it.
 
 
 ``ftlHashMap%Has()``
@@ -347,7 +354,9 @@ Modifiers
 ----------------------
 
    Removes entries from the ftlHashMap container, reducing the size of the
-   container by the number of removed elements.
+   container by the number of removed elements. Only iterators and pointers to
+   the removed elements are invalidated. All other iterators and pointers
+   remain valid.
 
    + Remove the entry with a particular key. This has no effect if the map
      contains no such entry.
@@ -380,6 +389,7 @@ Modifiers
 ----------------------
 
    Removes all entries from the map, leaving it with a size of zero.
+   Invalidates all iterators and all pointers to elements of the map.
 
    .. code:: fortran
 
@@ -482,6 +492,9 @@ Hash policy
       real function GetMaxLoadFactor(self)
          type(ftlHashMapKeyValue), intent(in) :: self
 
+   If the current load factor exceeds the new maximum, the map is rehashed,
+   which invalidates all iterators. Pointers to elements remain valid.
+
 
 ``ftlHashMap%Rehash()``
 -----------------------
@@ -498,7 +511,8 @@ Hash policy
    A rehash is the reconstruction of the hash table: All the elements in the
    container are rearranged according to their hash value into the new set of
    buckets. This may alter the order of iteration of elements within the
-   container.
+   container. A rehash invalidates all iterators. Pointers to elements remain
+   valid, as the elements themselves are not moved in memory.
 
    Rehashes are automatically performed by the container whenever its load
    factor is going to surpass its maxLoadFactor in an operation.
@@ -521,7 +535,8 @@ Hash policy
          integer                 , intent(in)    :: n
 
    If n is greater than the current bucketCount multiplied by the maxLoadFactor,
-   the container's bucketCount is increased and a rehash is forced.
+   the container's bucketCount is increased and a rehash is forced. This
+   invalidates all iterators, but pointers to elements remain valid.
 
    If n is lower than that, the function has no effect.
 
