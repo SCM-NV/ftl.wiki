@@ -1,0 +1,668 @@
+ftlLRUCache is a fixed-size cache that keeps track of which results you have
+already computed, and decides which of them to forget when it runs out of room.
+It is meant for a situation that is common in scientific codes: The same
+expensive calculation is done over and over again for the same input, but there
+is not enough memory to keep all results around. When the cache is full and a
+new result needs to be stored, the *least recently used* (LRU) result is thrown
+out.
+
+The one thing that makes ftlLRUCache different from the other FTL containers is
+that **it does not store the cached data itself**. You keep the cached results
+(the *payload*) in an ordinary array that you allocate yourself. The cache only
+manages the keys, and tells you
+
++ in which element (the *slot*) of your payload array the result for a key can
+  be found, and
+
++ which slot may be overwritten with a new result, because the result in it is
+  the one that has not been used for the longest time.
+
+This is what using the cache looks like in a nutshell:
+
+.. code:: fortran
+
+   call cache%Acquire(key, slot, found)  ! where is the result for key?
+   if (.not.found) then
+      call Compute(key, payload(slot))   ! not there yet: compute it into slot
+   endif
+   call Use(payload(slot))               ! use the result in place, no copy
+   call cache%Release(slot)              ! done: the slot may be reused later
+
+If you know Python, you may have used `functools.lru_cache`_. The idea is the
+same, but ftlLRUCache does not wrap a function and it does not store return
+values. This makes it a bit more work to use, but the cached results can be of
+any type and shape (e.g. large matrices), and they are never copied in or out of
+the cache.
+
+.. _`functools.lru_cache`: https://docs.python.org/3/library/functools.html#functools.lru_cache
+
+Internally, ftlLRUCache combines a hash table with a list that orders the
+entries by when they were last used. The key types have to implement the
+``ftlHash`` method and be comparable with the ``==`` operator, just like the
+keys of an [[ftlHashMap]]. Hash functions for the basic Fortran types are
+predefined in the [[ftlHash]] module. All memory the cache needs is allocated
+once, when it is constructed. Looking up, inserting and evicting entries has
+average constant-time complexity and does not allocate memory (apart from
+copying keys that allocate memory themselves, like ftlString).
+
+
+
+=====================
+How ftlLRUCache works
+=====================
+
+Slots and payload
+*****************
+
+A cache constructed with ``call cache%New(n)`` has ``n`` slots, numbered from 1
+to ``n``. For each slot you need room for one cached result in your own payload
+array. What this array looks like is entirely up to you, as long as one slot
+number selects one result:
+
+.. code:: fortran
+
+   real(dp)      , allocatable :: energies(:)      ! energies(slot)
+   real(dp)      , allocatable :: matrices(:,:,:)  ! matrices(:,:,slot)
+   type(MyResult), allocatable :: results(:)       ! results(slot)
+
+   call cache%New(n)
+   allocate(matrices(nBasis, nBasis, cache%Capacity()))
+
+If the results are arrays, it is a good idea to make the slot the *last*
+dimension. Then every result is contiguous in memory, and something like
+``matrices(:,:,slot)`` can be passed to a subroutine without a copy. You can
+also have several payload arrays that are all indexed by the same slot.
+
+The cache never reads or writes your payload array. It does not know how large
+it is or what is in it. When the cache *evicts* an entry, it just forgets the
+key and hands the slot to a new key. The old result is still in your payload
+array until you overwrite it with the new one.
+
+A key keeps its slot for as long as it is in the cache. Once it has been
+evicted, the slot goes to a different key, and if the evicted key is needed
+again later, it may well end up in a different slot. So do not remember slot
+numbers for later use. Ask the cache with ``Acquire()`` every time you need a
+result.
+
+Acquire and Release
+*******************
+
+The two methods you will use all the time are ``Acquire()`` and ``Release()``.
+
+``call cache%Acquire(key, slot, found)`` means: *"I want to work with the result
+for this key now. Tell me in which slot it is (or should be put), and do not
+give this slot to any other key until I am done with it."*
+
+``call cache%Release(slot)`` means: *"I am done with this slot. You may evict it
+if you need the room."*
+
+Between ``Acquire()`` and ``Release()`` the slot is *acquired* (this is
+sometimes also called *pinned*). No matter what else happens to the cache in the
+meantime, an acquired slot is never evicted, so its payload can not be
+overwritten with the result for a different key. This is what makes it safe to
+work with ``payload(slot)`` in place instead of copying it out of the cache,
+even if your code acquires more results from the same cache while it is still
+working with the first one (see the ``Overlap()`` example below).
+
+``Acquire()`` has three possible outcomes:
+
++ ``found`` is ``.true.``: This is a cache *hit*. The result for ``key`` has
+  been computed before and is in ``payload(slot)``. Just use it.
+
++ ``found`` is ``.false.`` and ``slot`` is larger than zero: This is a cache
+  *miss*. The key was not in the cache, so the cache has entered it and
+  assigned a slot to it. If the cache was full, the slot was taken from the
+  least recently used entry, which has been evicted. Either way,
+  ``payload(slot)`` contains garbage or an old result for a different key! You
+  **must** compute the result for ``key`` and write it into ``payload(slot)``
+  before you release the slot.
+
++ ``found`` is ``.false.`` and ``slot`` is zero: The cache could not give you a
+  slot. This happens if the cache has a capacity of zero, or if *every* slot is
+  acquired at the moment. You have to compute the result somewhere else,
+  without caching it. Do **not** call ``Release()`` in this case.
+
+A few rules follow from this:
+
++ Every ``Acquire()`` that returned a slot larger than zero must be followed by
+  exactly one ``Release()`` of that slot. A slot that is never released can
+  never be evicted again, so the cache effectively loses it. If you keep
+  forgetting to release slots, ``Acquire()`` will eventually return slot zero
+  for every new key.
+
++ After a miss, write the complete result into ``payload(slot)`` before
+  releasing the slot. The cache can not check whether you did: As soon as
+  ``Acquire()`` has missed, the key counts as cached, and every later
+  ``Acquire()`` for it reports a hit.
+
++ Once you have released a slot, do not touch ``payload(slot)`` anymore. The
+  next ``Acquire()`` that misses may hand the slot to a different key.
+
++ It is fine to acquire the same key several times, e.g. from nested
+  subroutines. All of them get the same slot, and the slot stays acquired until
+  every one of them has released it.
+
+Which entry gets evicted?
+*************************
+
+An entry counts as *used* when its slot is released. (If the slot was acquired
+several times, when the last of these acquisitions is released.) When
+``Acquire()`` misses and all slots are taken, the cache evicts the entry that
+was released longest ago, i.e. the least recently used one. Entries whose slot
+is currently acquired are never evicted. Note that ``Has()`` only peeks into
+the cache: It does not count as using an entry.
+
+**NOTE:** ftlLRUCache is not thread-safe, and sharing one cache between OpenMP
+threads is not supported. Even if every call to the cache is protected by a
+critical section, one thread could get a hit for a key whose result another
+thread is still computing. Give every thread its own cache and payload array
+instead.
+
+
+
+=========================================
+Example: Caching an expensive calculation
+=========================================
+
+Suppose your program needs tables of the Bessel functions J_n(x) on a fine grid
+of x values, for various orders n. Computing such a table is expensive, and the
+same orders are needed again and again, but there is only enough memory for
+three tables at a time. This is how ftlLRUCache can be used to avoid computing
+the same table twice, as long as it is still in memory:
+
+.. code:: fortran
+
+   program BesselTables
+
+      use ftlLRUCacheIntModule
+
+      implicit none
+
+      integer, parameter :: dp = kind(1.0d0)
+      integer, parameter :: nGrid = 100000
+
+      type(ftlLRUCacheInt)  :: cache
+      real(dp), allocatable :: tables(:,:)   ! our payload: tables(:,slot)
+
+      integer :: requests(10) = [1, 2, 3, 1, 2, 4, 1, 2, 3, 1]
+      integer :: i, order, slot
+      logical :: found
+
+      call cache%New(3)                          ! keep at most 3 tables ...
+      allocate(tables(nGrid, cache%Capacity()))  ! ... so we need room for 3 tables
+
+      do i = 1, size(requests)
+         order = requests(i)
+
+         call cache%Acquire(order, slot, found)
+         if (found) then
+            write (*,'(A,I0,A,I0)') 'J_', order, ': hit,  table found in slot ', slot
+         else
+            call TabulateBessel(order, tables(:,slot))
+            write (*,'(A,I0,A,I0)') 'J_', order, ': miss, table computed into slot ', slot
+         endif
+
+         ! ... work with tables(:,slot) here ...
+
+         call cache%Release(slot)
+      enddo
+
+   contains
+
+      ! The expensive function whose results we want to cache.
+      subroutine TabulateBessel(order, table)
+         integer , intent(in)  :: order
+         real(dp), intent(out) :: table(:)
+
+         integer :: i
+
+         do i = 1, size(table)
+            table(i) = bessel_jn(order, 0.001_dp * i)
+         enddo
+
+      end subroutine
+
+   end program
+
+The program prints:
+
+.. code::
+
+   J_1: miss, table computed into slot 1
+   J_2: miss, table computed into slot 2
+   J_3: miss, table computed into slot 3
+   J_1: hit,  table found in slot 1
+   J_2: hit,  table found in slot 2
+   J_4: miss, table computed into slot 3
+   J_1: hit,  table found in slot 1
+   J_2: hit,  table found in slot 2
+   J_3: miss, table computed into slot 3
+   J_1: hit,  table found in slot 1
+
+The first three requests are misses, and every table is computed into a fresh
+slot. J_1 and J_2 are then found in the cache. When J_4 is requested, all three
+slots are taken. Of the three cached tables, J_3 is the one that was used
+longest ago (J_1 and J_2 have been used since), so J_3 is evicted, and its
+slot 3 is overwritten with J_4. The same happens when J_3 is requested again:
+Now J_4 is the least recently used table, and slot 3 is overwritten once more.
+J_1 and J_2 are used so often that they are never evicted. Half of the ten
+requests were answered from the cache, so only five tables had to be computed
+instead of ten. (Which slot a key ends up in is decided by the cache. Your code
+should never depend on the specific slot numbers.)
+
+Note that the program never checks for ``slot == 0``. It doesn't need to: The
+cache has a capacity of 3, and the program never has more than one slot
+acquired at a time, so ``Acquire()`` always gets a slot.
+
+Using several cached results at the same time
+*********************************************
+
+In a real program the cache and the payload would probably live in a module,
+and be used from functions that need the cached tables. Here is a function that
+needs two tables at the same time, to compute the integral of J_m(x)*J_n(x) on
+the grid:
+
+.. code:: fortran
+
+   module BesselCacheModule
+
+      use ftlLRUCacheIntModule
+
+      implicit none
+      private
+
+      integer, parameter :: dp = kind(1.0d0)
+      integer, parameter :: nGrid = 100000
+
+      type(ftlLRUCacheInt)          :: cache
+      real(dp), allocatable, target :: tables(:,:)
+
+      public :: Overlap
+
+   contains
+
+      real(dp) function Overlap(m, n)
+         integer, intent(in) :: m, n
+
+         integer :: sm, sn
+         logical :: found
+
+         call cache%Acquire(m, sm, found)
+         if (.not.found) call TabulateBessel(m, tables(:,sm))
+         call cache%Acquire(n, sn, found)  ! can not evict table m: slot sm is acquired
+         if (.not.found) call TabulateBessel(n, tables(:,sn))
+
+         Overlap = 0.001_dp * sum(tables(:,sm) * tables(:,sn))
+
+         call cache%Release(sn)
+         call cache%Release(sm)
+
+      end function
+
+      ! ... TabulateBessel as above, and somewhere the cache needs to be
+      ! constructed and the tables allocated ...
+
+   end module
+
+Because slot ``sm`` is still acquired when table n is looked up, the second
+``Acquire()`` can never evict table m to make room for table n. Both tables are
+safe to use until they are released.
+
+For this to work, the cache needs at least as many slots as you have acquired at
+the same time. With a capacity of one, the second ``Acquire()`` for ``m /= n``
+would return slot zero (and ``tables(:,0)`` would be out of bounds). If
+``m == n``, both calls return the same slot, which is then acquired twice and
+has to be released twice. This is exactly what the code above does.
+
+When no slot is available
+*************************
+
+If you can not guarantee that ``Acquire()`` always finds a slot, or if you want
+to be able to switch caching off by constructing the cache with a capacity of
+zero, handle ``slot == 0`` by computing the result into a temporary array. A
+pointer keeps the rest of the code the same for both cases:
+
+.. code:: fortran
+
+   real(dp) function Norm(order)
+      integer, intent(in) :: order
+
+      real(dp), allocatable, target :: scratch(:)
+      real(dp), pointer :: table(:)
+      integer :: slot
+      logical :: found
+
+      call cache%Acquire(order, slot, found)
+      if (slot == 0) then
+         ! No slot available: compute without caching.
+         allocate(scratch(nGrid))
+         call TabulateBessel(order, scratch)
+         table => scratch
+      else
+         if (.not.found) call TabulateBessel(order, tables(:,slot))
+         table => tables(:,slot)
+      endif
+
+      Norm = 0.001_dp * sum(table**2)
+
+      if (slot /= 0) call cache%Release(slot)
+
+   end function
+
+(This is why ``tables`` is declared with the ``target`` attribute in the module
+above.)
+
+
+
+=============
+Instantiation
+=============
+
+Macros
+******
+
+ftlLRUCache uses the following macros for instantiation. Note that there are
+only macros for the type of the *keys*: The cache does not store the cached
+data, so it does not need to know its type.
+
+``FTL_TEMPLATE_KEYTYPE``
+   The type of the *keys* used to look up cached results, e.g. ``integer`` or
+   ``MyDerivedType``. Do *not* add the enclosing ``type()`` for derived types.
+
+``FTL_TEMPLATE_KEYTYPE_IS_DERIVED``
+   This needs to be defined if ``FTL_TEMPLATE_KEYTYPE`` is a derived type. If
+   the key type is derived, it **must** implement the ``ftlHash`` function and
+   be comparable with the ``==`` operator.
+
+``FTL_TEMPLATE_KEYTYPE_MODULE``
+   The name of the module in which ``FTL_TEMPLATE_KEYTYPE`` is defined.
+   Specifying this is probably only necessary if ``FTL_TEMPLATE_KEYTYPE`` is a
+   derived type, or uses a kind defined in another module, e.g. ``int64`` from
+   the ``iso_fortran_env`` module.
+
+``FTL_TEMPLATE_KEYTYPE_NAME``
+   A convenient user-readable name for the key type, e.g. ``Int``. This will be
+   used in the type-name of the ftlLRUCache itself and the module in which it is
+   available, e.g. setting this to ``Int`` will result in the type
+   ``ftlLRUCacheInt`` available in module ``ftlLRUCacheIntModule``.
+
+``FTL_INSTANTIATE_TEMPLATE``
+   If this macro is defined the template will be instantiated. If not, the
+   template will not be instantiated.
+
+Specialization for ftlString keys
+*********************************
+
+There is a specialization of the ftlLRUCache template for ftlString as the key
+type. It is accessed by defining ``FTL_TEMPLATE_KEYTYPE_IS_FTLSTRING``. Its sole
+purpose is to add alternative versions of ``Acquire()`` and ``Has()`` that
+accept a plain Fortran character variable as the key instead of a
+``ftlString``. This is convenient when passing a string literal. Of course the
+normal versions accepting an ``ftlString`` are also available.
+
+.. code:: fortran
+
+   type(ftlLRUCacheString) :: cache
+
+   call cache%Acquire(ftlString('inconvenient'), slot, found)
+   ! ... is inconvenient compared to:
+   call cache%Acquire('convenient', slot, found)
+   ! ... but both versions are totally equivalent
+
+Trailing blanks are part of the key. A ``character(len=8)`` variable containing
+``'key'`` is the key ``'key     '``, which is not the same as ``'key'``. Use
+``trim()`` when passing fixed-length character variables as keys.
+
+If ``FTL_TEMPLATE_KEYTYPE_IS_FTLSTRING`` is defined, it is **not** needed to
+define either ``FTL_TEMPLATE_KEYTYPE_MODULE`` or
+``FTL_TEMPLATE_KEYTYPE_IS_DERIVED``. (Since we know that the keytype is exactly
+``ftlString``, we already know the module in which it is defined and that it is
+a derived type.) Note however, that ``FTL_TEMPLATE_KEYTYPE_NAME`` should still
+be defined.
+
+Example instantiations
+**********************
+
+Example instantiation of a cache with integer keys. The resulting type
+``ftlLRUCacheInt`` is available in ``ftlLRUCacheIntModule``.
+
+.. code:: fortran
+
+   #define FTL_TEMPLATE_KEYTYPE integer
+   #define FTL_TEMPLATE_KEYTYPE_NAME Int
+   #define FTL_INSTANTIATE_TEMPLATE
+   #include <ftlLRUCache.F90_template>
+
+Example instantiation of a cache with string keys using the specialization for
+ftlString keys. The resulting type ``ftlLRUCacheString`` is available in
+``ftlLRUCacheStringModule``.
+
+.. code:: fortran
+
+   #define FTL_TEMPLATE_KEYTYPE_IS_FTLSTRING
+   #define FTL_TEMPLATE_KEYTYPE_NAME String
+   #define FTL_INSTANTIATE_TEMPLATE
+   #include <ftlLRUCache.F90_template>
+
+
+
+===============================
+Methods and public data members
+===============================
+
+
+Construction, destruction & assignment
+**************************************
+
+
+``ftlLRUCache%New()``
+---------------------
+
+   Constructs a new, empty cache with ``maxEntries`` slots, numbered from 1 to
+   ``maxEntries``.
+
+   .. code:: fortran
+
+      subroutine New(self, maxEntries)
+         type(ftlLRUCacheKey), intent(out) :: self
+         integer             , intent(in)  :: maxEntries
+
+   All memory the cache needs is allocated here. Remember to also allocate your
+   payload array with room for ``maxEntries`` results. ``EstimateBytes()`` can
+   help you choose ``maxEntries``.
+
+   A capacity of zero is allowed, and results in a cache that never caches
+   anything: Every ``Acquire()`` returns slot zero. If your code handles slot
+   zero, this is an easy way to switch caching off.
+
+   Calling ``New()`` on a cache that is already in use discards all its
+   entries. Release all slots before doing this. A negative ``maxEntries``
+   stops the program with an error.
+
+
+``ftlLRUCache%Delete()``
+------------------------
+
+   Destructs the cache. Its storage is deallocated and its capacity becomes
+   zero. Your payload array is not affected. Release all slots before doing
+   this.
+
+   .. code:: fortran
+
+      subroutine Delete(self)
+         type(ftlLRUCacheKey), intent(out) :: self
+
+
+``ftlLRUCache assignment(=)``
+-----------------------------
+
+   Assigning one ftlLRUCache to another makes an independent copy of the cache:
+   its keys, which slot each key is in, and the order in which they will be
+   evicted.
+
+   .. code:: fortran
+
+      type(ftlLRUCacheKey) :: cache, copy
+
+      copy = cache
+
+   The payload is **not** copied, because the cache does not own it. The copy
+   describes the contents of the *original's* payload array. If you want to use
+   both caches independently afterwards, make a copy of your payload array as
+   well, and always use each cache with its own payload array.
+
+   Release all slots before copying a cache. A slot that is acquired in the
+   original is also acquired in the copy, where nobody will ever release it.
+
+
+Capacity
+********
+
+
+``ftlLRUCache%Size()``
+----------------------
+
+   Returns the number of keys in the cache. This is at most its capacity.
+
+   .. code:: fortran
+
+      integer function Size(self)
+         type(ftlLRUCacheKey), intent(in) :: self
+
+   Entries are only ever replaced through eviction, never removed. So once the
+   cache is full, its size stays equal to its capacity until ``Clear()`` is
+   called.
+
+
+``ftlLRUCache%Capacity()``
+--------------------------
+
+   Returns the number of slots of the cache, i.e. the ``maxEntries`` it was
+   constructed with. Use this to allocate your payload array.
+
+   .. code:: fortran
+
+      integer function Capacity(self)
+         type(ftlLRUCacheKey), intent(in) :: self
+
+
+``ftlLRUCache%EstimateBytes()``
+-------------------------------
+
+   Returns an estimate of the memory in bytes that a cache with ``maxEntries``
+   slots needs.
+
+   .. code:: fortran
+
+      integer(int64) function EstimateBytes(maxEntries)
+         integer, intent(in) :: maxEntries
+
+   This is meant to help with choosing the capacity *before* constructing a
+   cache, so it can be called on a cache that has not been constructed yet:
+   ``bytes = cache%EstimateBytes(1000)``.
+
+   The estimate only covers the cache's own bookkeeping, which is small: the
+   keys plus a few integers per slot. It does **not** include your payload
+   array, which is usually much larger, nor memory allocated by the keys
+   themselves (e.g. the characters of ftlString keys).
+
+
+Cache access
+************
+
+
+``ftlLRUCache%Acquire()``
+-------------------------
+
+   Looks up ``key`` in the cache and acquires its slot. If the key is not in the
+   cache, it is entered and a slot is assigned to it. See the section on
+   Acquire and Release above for what this means.
+
+   .. code:: fortran
+
+      subroutine Acquire(self, key, slot, found)
+         type(ftlLRUCacheKey), intent(inout) :: self
+         KEYTYPE             , intent(in)    :: key
+         integer             , intent(out)   :: slot
+         logical             , intent(out)   :: found
+
+   + ``found = .true.``: hit. The payload in ``slot`` holds the result for
+     ``key``.
+
+   + ``found = .false.`` and ``slot > 0``: miss. Compute the result for ``key``
+     into the payload in ``slot`` before releasing it.
+
+   + ``found = .false.`` and ``slot == 0``: No slot is available. Do not call
+     ``Release()``.
+
+   If the cache is full on a miss, the least recently used entry whose slot is
+   not acquired is evicted to make room. Acquiring is a constant time operation
+   on average.
+
+   **NOTE:** ``found`` tells you whether the cache knows the key, not whether
+   its payload has been written yet. If the same key is acquired a second time
+   *before* the result of a miss has been written (this can happen in recursive
+   code), the second call reports a hit for a payload that is still garbage.
+
+   **NOTE:** There is currently no way to remove a single key from the cache.
+   If computing the result after a miss can fail, you have to make sure that
+   the garbage in the slot is not used later. For example, you could keep a
+   logical array ``valid(slot)`` next to your payload, or call ``Clear()``
+   after releasing the slot.
+
+
+``ftlLRUCache%Release()``
+-------------------------
+
+   Releases a slot acquired with ``Acquire()``. Once all acquisitions of the
+   slot have been released, its entry becomes the most recently used one, and
+   may be evicted again.
+
+   .. code:: fortran
+
+      subroutine Release(self, slot)
+         type(ftlLRUCacheKey), intent(inout) :: self
+         integer             , intent(in)    :: slot
+
+   Releasing slot zero, or a slot that is not acquired, stops the program with
+   an error. Note however that the cache can not know *who* acquired a slot. If
+   a slot is acquired in two places and one of them accidentally releases it
+   twice, the other one silently loses its protection against eviction.
+
+
+``ftlLRUCache%Has()``
+---------------------
+
+   Checks whether the cache has an entry for ``key``.
+
+   .. code:: fortran
+
+      logical function Has(self, key)
+         type(ftlLRUCacheKey), intent(in) :: self
+         KEYTYPE             , intent(in) :: key
+
+   This only peeks into the cache: It does not acquire anything, it does not
+   count as using the entry (so it does not protect it from eviction), and it
+   does not tell you the slot. To get at the payload, use ``Acquire()``.
+
+
+Modifiers
+*********
+
+
+``ftlLRUCache%Clear()``
+-----------------------
+
+   Removes all entries from the cache, leaving it with a size of zero. The
+   capacity and the allocated memory are kept, so the cache can be used again
+   right away.
+
+   .. code:: fortran
+
+      subroutine Clear(self)
+         type(ftlLRUCacheKey), intent(inout) :: self
+
+   All slots must be released before calling ``Clear()``, otherwise the program
+   stops with an error. Your payload array is not touched, but its contents are
+   garbage from now on.
+

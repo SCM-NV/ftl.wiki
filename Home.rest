@@ -4,6 +4,7 @@ FTL components:
 + [[ftlList]]
 + [[ftlHashMap]]
 + [[ftlHashSet]]
++ [[ftlLRUCache]]
 + [[ftlString]]
 + [[ftlRegex]]
 + [[ftlAlgorithms]]
