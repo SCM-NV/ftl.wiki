@@ -89,6 +89,10 @@ overview of ftlString is probably enough to get started. So here it is:
    call string%ReadUntilEOF(unit)
    ! string now contains multiple lines separated by newline characters
 
+   ! reading a whole file by its name, with all bytes as they are in the file
+   call string%ReadFile('path/to/file')
+   ! ^--- unlike ReadUntilEOF, this may be used by several threads at once
+
    ! writing the string to a unit
    write (unit,*) string
 
@@ -154,4 +158,108 @@ overview of ftlString is probably enough to get started. So here it is:
 Methods and public data members
 ===============================
 
-TODO
+TODO: So far, only the methods for reading files are documented here.
+
+
+Reading files
+*************
+
+
+``ftlString%ReadLine()``
+------------------------
+
+   Reads one line from a unit into the string.
+
+   .. code:: fortran
+
+      subroutine ReadLine(self, unit, iostat)
+         type(ftlString), intent(inout)         :: self
+         integer        , intent(in)            :: unit
+         integer        , intent(out), optional :: iostat
+
+   The unit has to be connected for formatted sequential reading, e.g. with a
+   normal ``open`` statement. Unlike reading into a fixed-length character
+   variable, the line is never truncated, no matter how long it is.
+
+   On success, ``iostat`` is set to 0. If the end of the file has been reached,
+   ``iostat`` is set to ``IOSTAT_END`` (from the ``iso_fortran_env`` module)
+   and the string is empty. Reaching the end of the file is not an error. If
+   reading fails, ``iostat`` is set to the positive ``iostat`` value of the
+   failed read, and the string is empty. If ``iostat`` is not present, an error
+   stops the program.
+
+   Note that reading again after the end of the file has been reached is an
+   error, unless the unit has been repositioned (e.g. with ``rewind``). So to
+   read a file line by line, pass ``iostat`` and stop when it is
+   ``IOSTAT_END``: Without ``iostat``, the end of the file can not be told
+   apart from an empty line.
+
+
+``ftlString%ReadUntilEOF()``
+----------------------------
+
+   Reads from a unit until the end of the file, and stores everything read in
+   the string. The lines are separated by newline characters, with no newline
+   after the last line.
+
+   .. code:: fortran
+
+      subroutine ReadUntilEOF(self, unit, iostat)
+         type(ftlString), intent(inout)         :: self
+         integer        , intent(in)            :: unit
+         integer        , intent(out), optional :: iostat
+
+   The unit has to be connected for formatted sequential reading, e.g. with a
+   normal ``open`` statement. Reading starts at the current position of the
+   unit.
+
+   On success, ``iostat`` is set to ``IOSTAT_END`` (from the ``iso_fortran_env``
+   module), as the file has been read up to its end. If reading fails,
+   ``iostat`` is set to the positive ``iostat`` value of the failed read, and
+   the string is empty. If ``iostat`` is not present, an error stops the
+   program.
+
+   ReadUntilEOF uses Fortran I/O, so it can not be used to read the same file
+   from several threads at the same time. Use ``ftlString%ReadFile()`` for
+   that.
+
+
+``ftlString%ReadFile()``
+------------------------
+
+   Reads a whole file, given by its path, into the string.
+
+   .. code:: fortran
+
+      subroutine ReadFile(self, path, iostat)
+         type(ftlString) , intent(inout)         :: self
+         character(len=*), intent(in)            :: path
+         integer         , intent(out), optional :: iostat
+
+   All bytes are stored in the string as they are in the file. Unlike
+   ``ReadUntilEOF()``, ReadFile does not interpret line breaks: The string
+   contains them exactly as they are in the file (e.g. CR LF for a file written
+   on Windows), including the one at the end of the last line. Trailing blanks
+   in ``path`` are ignored, as in the ``FILE=`` specifier of an ``open``
+   statement. On Windows, ``path`` is first tried as UTF-8, and then in the
+   ANSI code page, which is how an ``open`` statement interprets it.
+
+   On success, ``iostat`` is set to ``IOSTAT_END``, just like by
+   ``ReadUntilEOF()``. If the file can not be opened or read, or there is not
+   enough memory for its contents, ``iostat`` is set to a positive value, the
+   ``errno`` value of the C library (e.g. ``ENOENT`` if the file does not
+   exist), and the string is empty. If ``iostat`` is not present, an error
+   stops the program.
+
+   ReadFile does not use Fortran I/O, but reads the file through the C library.
+   It can therefore be called from several threads at the same time, even for
+   the same file. (This is not possible with Fortran I/O: gfortran refuses to
+   connect a file to a second unit while it is connected to another one, and
+   with ifort, concurrent reads of one file through two units mix up the
+   data.)
+
+   For regular files, the string is allocated with the size of the file, and
+   the file is read directly into it, without copying. Files whose size is not
+   known in advance, e.g. pipes or files in ``/proc`` on Linux, are read
+   completely as well: The string is then enlarged as needed.
+
